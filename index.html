@@ -4,239 +4,402 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>WA Manager — WhatsApp Message Manager</title>
-<meta name="description" content="Manage contacts and send WhatsApp messages from one place. Demo mode works for anyone, no login.">
+<meta name="description" content="Manage contacts and send personalized WhatsApp messages from one place.">
 <script src="https://cdn.tailwindcss.com"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  body{font-family:Inter,"Noto Sans Sinhala",system-ui,sans-serif}
+  body{font-family:Inter,"Noto Sans Sinhala",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
   .si{font-family:"Noto Sans Sinhala",Inter,sans-serif}
   [x-cloak]{display:none!important}
   .wa-bg{background:#0b141a;background-image:radial-gradient(#1f2c34 1px,transparent 1px);background-size:18px 18px}
-  .bubble{background:#005c4b;color:#e7ffdb;border-radius:10px 10px 2px 10px;white-space:pre-wrap;word-break:break-word}
+  .bubble{background:#005c4b;color:#e7ffdb;border-radius:12px 12px 2px 12px;white-space:pre-wrap;word-break:break-word}
   .scrollthin::-webkit-scrollbar{width:6px;height:6px}.scrollthin::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:99px}
-  input,select,textarea{outline:none} input:focus,select:focus,textarea:focus{border-color:#25d366!important;box-shadow:0 0 0 3px rgba(37,211,102,.18)}
+  input,select,textarea{outline:none;transition:border-color .15s,box-shadow .15s}
+  input:focus,select:focus,textarea:focus{border-color:#25d366!important;box-shadow:0 0 0 3px rgba(37,211,102,.16)}
+  :focus-visible{outline:2px solid #25d366;outline-offset:2px;border-radius:8px}
+  button:active:not(:disabled){transform:scale(.98)}
+  button{transition:transform .08s ease,background-color .15s,color .15s,border-color .15s,box-shadow .15s}
+  .lift{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+  .lift:hover{transform:translateY(-2px);box-shadow:0 10px 24px -12px rgba(15,23,42,.25)}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
-<body class="bg-slate-100 text-slate-800" x-data="waApp()" x-init="init()" x-cloak>
+<body class="bg-slate-50 text-slate-800" x-data="waApp()" x-init="init()" x-cloak>
 
 <div class="min-h-screen flex flex-col md:flex-row">
   <!-- Sidebar -->
-  <aside class="md:w-64 shrink-0 bg-[#0b141a] text-white md:min-h-screen">
-    <div class="p-4 flex items-center gap-3">
-      <div class="w-11 h-11 rounded-2xl bg-[#25d366] grid place-items-center text-2xl font-black text-[#0b141a]">W</div>
-      <div><div class="font-extrabold leading-tight">WA Manager</div><div class="text-xs text-emerald-300 si">WhatsApp පණිවිඩ කළමනාකරු</div></div>
+  <aside class="md:w-64 shrink-0 bg-[#0b141a] text-white md:min-h-screen flex flex-col">
+    <div class="p-5 flex items-center gap-3 border-b border-white/10">
+      <div class="w-10 h-10 rounded-xl bg-[#25d366] grid place-items-center text-xl font-black text-[#0b141a] shadow-sm shadow-emerald-500/20">W</div>
+      <div>
+        <div class="font-extrabold tracking-tight leading-tight">WA Manager</div>
+        <div class="text-[11px] text-emerald-300/90 si">WhatsApp පණිවිඩ කළමනාකරු</div>
+      </div>
     </div>
-    <nav class="px-3 pb-4 flex md:flex-col gap-1 overflow-x-auto scrollthin text-sm">
+
+    <nav class="p-3 flex md:flex-col gap-1 overflow-x-auto scrollthin text-sm flex-1">
       <template x-for="item in nav" :key="item.id">
-        <button @click="view=item.id" :class="view===item.id?'bg-[#25d366] text-[#0b141a] font-bold':'text-slate-200 hover:bg-white/10'"
-          class="whitespace-nowrap text-left px-3 py-2.5 rounded-xl flex items-center gap-2">
-          <span x-text="item.icon"></span><span x-text="item.label"></span>
-          <span class="si text-[11px] opacity-70" x-text="item.si"></span>
+        <button @click="view=item.id"
+          :class="view===item.id ? 'bg-[#25d366] text-[#0b141a] font-bold shadow-sm' : 'text-slate-300 hover:bg-white/10 hover:text-white'"
+          class="whitespace-nowrap text-left px-3.5 py-2.5 rounded-xl flex items-center gap-2.5 transition-colors">
+          <span class="text-base" x-text="item.icon"></span>
+          <span x-text="item.label"></span>
+          <span class="si text-[11px] opacity-75 ml-auto hidden md:inline" x-text="item.si"></span>
         </button>
       </template>
     </nav>
-    <div class="hidden md:block px-4 pb-5 text-xs text-slate-400 leading-relaxed">
-      <p class="si">Demo mode එක login නැතුව ඕනෑම කෙනෙකුට වැඩ කරයි.</p>
-      <p class="mt-2">🔒 API token එක code එකේවත් localStorage එකේවත් save වෙන්නේ නැහැ.</p>
+
+    <div class="hidden md:block p-4 m-3 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-300">
+      <div class="flex items-center gap-2 font-semibold text-white mb-1">
+        <span class="w-2 h-2 rounded-full" :class="mode==='demo'?'bg-[#25d366]':'bg-amber-400'"></span>
+        <span x-text="mode==='demo' ? 'Demo Mode Active' : 'Cloud API Mode'"></span>
+      </div>
+      <p class="si text-[11px] text-slate-400 leading-relaxed"
+         x-text="mode==='demo' ? 'WhatsApp links (wa.me) හරහා පණිවිඩ යැවීම.' : 'WhatsApp Cloud API හරහා සෘජුවම පණිවිඩ යැවීම.'"></p>
     </div>
   </aside>
 
   <!-- Main -->
-  <main class="flex-1 min-w-0">
-    <header class="sticky top-0 z-20 bg-white/90 backdrop-blur border-b px-4 py-3 flex flex-wrap items-center gap-3">
+  <main class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-5 py-3.5 flex flex-wrap items-center gap-3">
       <div class="mr-auto">
-        <h1 class="font-extrabold text-lg leading-tight" x-text="currentTitle()"></h1>
+        <h1 class="font-extrabold text-lg text-slate-900 leading-tight" x-text="currentTitle()"></h1>
         <p class="text-xs text-slate-500 si" x-text="currentSub()"></p>
       </div>
-      <label class="text-xs font-bold">Mode
-        <select aria-label="Sending mode" x-model="mode" class="ml-1 border rounded-lg px-2 py-1.5 text-sm font-semibold">
+      <div class="flex items-center gap-2.5 bg-slate-100 p-1 rounded-xl border border-slate-200/70">
+        <span class="text-xs font-semibold text-slate-500 pl-2">Mode:</span>
+        <select aria-label="Sending mode" x-model="mode" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 cursor-pointer">
           <option value="demo">Demo (wa.me)</option>
           <option value="api">API (Cloud API)</option>
         </select>
-      </label>
-      <span :class="mode==='demo'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'" class="text-xs font-bold px-2.5 py-1.5 rounded-full"
-        x-text="mode==='demo'?'● Demo — login නැහැ':'● API — token ඕනේ'"></span>
+        <span :class="mode==='demo'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'"
+              class="text-[11px] font-bold px-2.5 py-1 rounded-lg mr-0.5"
+              x-text="mode==='demo' ? '● Ready' : (unlocked && apiReady() ? '● Connected' : '● Setup needed')"></span>
+      </div>
     </header>
 
-    <div x-show="toast" x-transition class="mx-4 mt-4 bg-[#0b141a] text-white rounded-xl px-4 py-3 text-sm flex justify-between gap-3">
-      <span x-text="toast"></span><button @click="toast=''" class="font-bold">✕</button>
+    <!-- Floating Toast -->
+    <div x-show="toast" x-transition
+         class="fixed bottom-5 right-5 z-50 max-w-sm bg-[#0b141a] text-white rounded-xl px-4 py-3 text-sm shadow-xl border border-white/10 flex items-center justify-between gap-3">
+      <span x-text="toast"></span>
+      <button @click="toast=''" class="text-slate-400 hover:text-white font-bold">✕</button>
     </div>
 
+    <div class="flex-1">
     <!-- DASHBOARD -->
-    <section x-show="view==='dashboard'" class="p-4 space-y-4">
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="bg-white rounded-2xl p-4 shadow-sm"><div class="text-3xl font-black" x-text="contacts.length"></div><div class="text-xs text-slate-500 font-bold mt-1">CONTACTS · <span class="si">සම්බන්ධතා</span></div></div>
-        <div class="bg-white rounded-2xl p-4 shadow-sm"><div class="text-3xl font-black text-emerald-600" x-text="sentToday()"></div><div class="text-xs text-slate-500 font-bold mt-1">SENT TODAY · <span class="si">අද යැව්වා</span></div></div>
-        <div class="bg-white rounded-2xl p-4 shadow-sm"><div class="text-3xl font-black text-teal-600" x-text="successRate()+'%'"></div><div class="text-xs text-slate-500 font-bold mt-1">SUCCESS RATE · <span class="si">සාර්ථකත්වය</span></div></div>
-        <div class="bg-white rounded-2xl p-4 shadow-sm"><div class="text-3xl font-black text-rose-500" x-text="contacts.filter(c=>c.optOut).length"></div><div class="text-xs text-slate-500 font-bold mt-1">OPTED OUT · <span class="si">එපා කී අය</span></div></div>
+    <section x-show="view==='dashboard'" class="p-5 max-w-6xl mx-auto space-y-5">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <button @click="view='contacts'" class="text-left bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:border-emerald-300 transition-colors">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Contacts</span>
+            <span class="w-8 h-8 rounded-lg bg-slate-100 grid place-items-center text-sm">👥</span>
+          </div>
+          <div class="text-3xl font-black text-slate-900 mt-2" x-text="contacts.length"></div>
+          <div class="text-xs text-slate-400 si mt-0.5">සම්බන්ධතා</div>
+        </button>
+
+        <button @click="view='history'" class="text-left bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:border-emerald-300 transition-colors">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Sent Today</span>
+            <span class="w-8 h-8 rounded-lg bg-emerald-50 grid place-items-center text-sm">📤</span>
+          </div>
+          <div class="text-3xl font-black text-emerald-600 mt-2" x-text="sentToday()"></div>
+          <div class="text-xs text-slate-400 si mt-0.5">අද යැව්වා</div>
+        </button>
+
+        <div class="lift bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Success Rate</span>
+            <svg class="w-10 h-10 -rotate-90" viewBox="0 0 44 44" aria-hidden="true">
+              <circle cx="22" cy="22" r="18" fill="none" stroke="#f1f5f9" stroke-width="5"/>
+              <circle cx="22" cy="22" r="18" fill="none" stroke="#14b8a6" stroke-width="5" stroke-linecap="round"
+                      stroke-dasharray="113.1" :stroke-dashoffset="113.1 * (1 - successRate()/100)"
+                      class="transition-all duration-700"/>
+            </svg>
+          </div>
+          <div class="text-3xl font-black text-teal-600 mt-2" x-text="successRate()+'%'"></div>
+          <div class="text-xs text-slate-400 si mt-0.5">සාර්ථකත්වය</div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Opted Out</span>
+            <span class="w-8 h-8 rounded-lg bg-rose-50 grid place-items-center text-sm">🚫</span>
+          </div>
+          <div class="text-3xl font-black text-rose-500 mt-2" x-text="contacts.filter(c=>c.optOut).length"></div>
+          <div class="text-xs text-slate-400 si mt-0.5">එපා කී අය</div>
+        </div>
       </div>
 
-      <div class="grid lg:grid-cols-2 gap-4">
-        <div class="bg-white rounded-2xl p-5 shadow-sm">
-          <h2 class="font-extrabold">🚀 Quick start · <span class="si">ඉක්මනින් පටන් ගන්න</span></h2>
-          <ol class="mt-3 space-y-2 text-sm list-decimal list-inside text-slate-600">
-            <li><span class="si">Contacts වලින් අය එකතු කරන්න / CSV import කරන්න.</span></li>
-            <li><span class="si">Compose වලින් {{name}} දාලා පණිවිඩය ලියන්න, preview බලන්න.</span></li>
-            <li><span class="si">Demo mode: wa.me link එකෙන් WhatsApp open වෙයි. API mode: test number එකෙන් කෙලින්ම යවයි.</span></li>
-          </ol>
-          <div class="mt-4 flex flex-wrap gap-2">
-            <button @click="view='compose'" class="bg-[#25d366] font-bold px-4 py-2.5 rounded-xl">✍️ Compose</button>
-            <button @click="view='contacts'" class="border font-bold px-4 py-2.5 rounded-xl">👥 Contacts</button>
-            <button @click="seedDemo(true)" class="border font-bold px-4 py-2.5 rounded-xl si">Demo data දාන්න</button>
+      <!-- 7-day activity chart (single-hue sequential bars, values on hover) -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 class="font-extrabold text-base text-slate-900">📊 Last 7 days · <span class="si font-bold text-slate-600">පසුගිය දින 7</span></h2>
+            <p class="text-xs text-slate-500 mt-1">Messages sent per day</p>
+          </div>
+          <div class="text-right">
+            <div class="text-2xl font-black text-slate-900" x-text="weekTotal()"></div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">This week</div>
           </div>
         </div>
-        <div class="bg-white rounded-2xl p-5 shadow-sm">
-          <h2 class="font-extrabold">⏰ Upcoming reminders · <span class="si">මතක් කිරීම්</span></h2>
-          <template x-if="!reminders.length"><p class="text-sm text-slate-500 mt-3 si">තවම reminders නැහැ. Compose පිටුවෙන් එකතු කරන්න.</p></template>
-          <ul class="mt-3 space-y-2 text-sm">
-            <template x-for="r in reminders.slice(0,5)" :key="r.id">
-              <li class="flex justify-between gap-2 border rounded-xl px-3 py-2"><span><b x-text="r.contactName"></b> — <span x-text="r.note"></span></span><span class="text-slate-500 whitespace-nowrap" x-text="fmtTime(r.when)"></span></li>
+        <div class="mt-6 flex items-end gap-2 sm:gap-3">
+          <template x-for="d in weekly()" :key="d.date">
+            <div class="group flex-1 flex flex-col items-center gap-2 min-w-0">
+              <div class="relative w-full h-36 flex items-end">
+                <div class="w-full rounded-t-lg transition-all duration-500 group-hover:opacity-80"
+                     :class="d.sent ? 'bg-emerald-500' : 'bg-slate-200'"
+                     :style="'height:' + (d.sent ? Math.max(d.pct, 8) : 4) + '%'"></div>
+                <span x-show="d.sent" class="absolute left-0 right-0 text-center text-[11px] font-bold text-slate-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                      :style="'bottom:calc(' + Math.max(d.pct, 8) + '% + 4px)'" x-text="d.sent"></span>
+              </div>
+              <span class="text-[11px] font-semibold" :class="d.isToday ? 'text-emerald-700' : 'text-slate-400'" x-text="d.label"></span>
+            </div>
+          </template>
+        </div>
+        <p x-show="weekTotal() === 0" class="text-xs text-slate-400 si mt-4">මේ සතියේ තවම පණිවිඩ යවලා නැහැ.</p>
+      </div>
+
+      <div class="grid lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+          <div>
+            <h2 class="font-extrabold text-base text-slate-900">🚀 Quick Start · <span class="si font-bold text-slate-600">ඉක්මනින් පටන් ගන්න</span></h2>
+            <ol class="mt-4 space-y-3 text-sm text-slate-600">
+              <li class="flex gap-3 items-start">
+                <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs grid place-items-center shrink-0">1</span>
+                <span class="si">Contacts වලින් අය එකතු කරන්න හෝ CSV file එකක් import කරන්න.</span>
+              </li>
+              <li class="flex gap-3 items-start">
+                <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs grid place-items-center shrink-0">2</span>
+                <span class="si">Compose වලින් <code>{{name}}</code> වගේ variables දාලා පණිවිඩය ලියා live preview බලන්න.</span>
+              </li>
+              <li class="flex gap-3 items-start">
+                <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs grid place-items-center shrink-0">3</span>
+                <span class="si">Bulk queue (Demo) හෝ Cloud API හරහා පණිවිඩ යවන්න.</span>
+              </li>
+            </ol>
+          </div>
+          <div class="mt-6 pt-4 border-t border-slate-100 flex flex-wrap gap-2.5">
+            <button @click="view='compose'" class="bg-[#25d366] hover:bg-[#20bd5a] text-[#0b141a] font-bold px-4 py-2.5 rounded-xl text-sm transition-colors">✍️ Compose Message</button>
+            <button @click="view='contacts'" class="border border-slate-200 hover:bg-slate-50 font-bold px-4 py-2.5 rounded-xl text-sm transition-colors">👥 Manage Contacts</button>
+            <button @click="seedDemo(true)" class="border border-slate-200 hover:bg-slate-50 font-semibold px-3.5 py-2.5 rounded-xl text-sm text-slate-600 si transition-colors">Demo data දාන්න</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-5">
+          <div>
+            <div class="flex items-center justify-between">
+              <h2 class="font-extrabold text-base text-slate-900">⏰ Upcoming Reminders · <span class="si font-bold text-slate-600">මතක් කිරීම්</span></h2>
+              <button @click="view='compose'" class="text-xs font-bold text-emerald-700 hover:underline">+ Add</button>
+            </div>
+            <template x-if="!reminders.length">
+              <p class="text-sm text-slate-400 mt-3 si bg-slate-50 rounded-xl p-3 border border-dashed border-slate-200">තවම reminders නැහැ. Compose පිටුවෙන් එකතු කරන්න.</p>
             </template>
-          </ul>
-          <h2 class="font-extrabold mt-5">🕘 Recent activity</h2>
-          <template x-if="!history.length"><p class="text-sm text-slate-500 mt-2 si">තවම පණිවිඩ යවලා නැහැ.</p></template>
-          <ul class="mt-2 space-y-1.5 text-sm">
-            <template x-for="h in history.slice(0,5)" :key="h.id">
-              <li class="flex justify-between gap-2"><span><b x-text="h.contactName"></b> <span class="text-slate-400" x-text="'('+h.mode+')'"></span></span>
-              <span :class="h.status==='sent'?'text-emerald-600':'text-rose-500'" class="font-bold" x-text="h.status"></span></li>
+            <ul class="mt-3 space-y-2 text-sm">
+              <template x-for="r in reminders.slice(0,4)" :key="r.id">
+                <li class="flex justify-between items-center gap-2 bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5">
+                  <span class="truncate"><b class="text-slate-900" x-text="r.contactName"></b> <span class="text-slate-500">— <span x-text="r.note"></span></span></span>
+                  <span class="text-xs font-semibold text-slate-500 whitespace-nowrap bg-white px-2 py-1 rounded-lg border border-slate-200/60" x-text="fmtTime(r.when)"></span>
+                </li>
+              </template>
+            </ul>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100">
+            <div class="flex items-center justify-between">
+              <h2 class="font-extrabold text-base text-slate-900">🕘 Recent Activity</h2>
+              <button x-show="history.length" @click="view='history'" class="text-xs font-bold text-emerald-700 hover:underline">View all</button>
+            </div>
+            <template x-if="!history.length">
+              <p class="text-sm text-slate-400 mt-2 si">තවම පණිවිඩ යවලා නැහැ.</p>
             </template>
-          </ul>
+            <ul class="mt-2.5 space-y-2 text-sm">
+              <template x-for="h in history.slice(0,4)" :key="h.id">
+                <li class="flex items-center justify-between gap-2 py-1">
+                  <span class="truncate"><b class="text-slate-800" x-text="h.contactName"></b> <span class="text-xs text-slate-400 uppercase" x-text="'· '+h.mode"></span></span>
+                  <span :class="h.status==='sent'?'bg-emerald-100 text-emerald-800':h.status==='skipped'?'bg-amber-100 text-amber-800':'bg-rose-100 text-rose-700'"
+                        class="text-xs font-bold px-2.5 py-0.5 rounded-full" x-text="h.status"></span>
+                </li>
+              </template>
+            </ul>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- CONTACTS -->
-    <section x-show="view==='contacts'" class="p-4 space-y-4">
-      <div class="bg-white rounded-2xl p-4 shadow-sm">
-        <div class="flex flex-wrap gap-2 items-center">
-          <input type="search" aria-label="Search contacts" x-model="search" placeholder="🔎 Search name / phone / tag…" class="border rounded-xl px-3 py-2.5 flex-1 min-w-[180px]">
-          <select aria-label="Filter by tag" x-model="tagFilter" class="border rounded-xl px-3 py-2.5">
+    <section x-show="view==='contacts'" class="p-5 max-w-6xl mx-auto space-y-4">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+        <div class="flex flex-wrap gap-2.5 items-center">
+          <input type="search" aria-label="Search contacts" x-model="search" placeholder="🔎 Search name, phone, or tag…"
+                 class="border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm flex-1 min-w-[200px] bg-slate-50 focus:bg-white">
+          <select aria-label="Filter by tag" x-model="tagFilter" class="border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white">
             <option value="">All tags</option>
             <template x-for="t in allTags()" :key="t"><option :value="t" x-text="t"></option></template>
           </select>
-          <button @click="openContactForm()" class="bg-[#25d366] font-bold px-4 py-2.5 rounded-xl">+ Add contact</button>
-          <label class="border font-bold px-4 py-2.5 rounded-xl cursor-pointer">⬆ CSV import
+          <button @click="openContactForm()" class="bg-[#25d366] hover:bg-[#20bd5a] text-[#0b141a] font-bold px-4 py-2.5 rounded-xl text-sm transition-colors">+ Add contact</button>
+          <label class="border border-slate-200 hover:bg-slate-50 font-bold px-3.5 py-2.5 rounded-xl text-sm cursor-pointer transition-colors">⬆ Import CSV
             <input type="file" accept=".csv,text/csv" class="hidden" @change="importCSV($event)">
           </label>
-          <button @click="exportContactsCSV()" class="border font-bold px-4 py-2.5 rounded-xl">⬇ CSV export</button>
+          <button @click="exportContactsCSV()" class="border border-slate-200 hover:bg-slate-50 font-bold px-3.5 py-2.5 rounded-xl text-sm transition-colors">⬇ Export CSV</button>
         </div>
-        <p class="text-xs text-slate-500 mt-2 si">CSV format: name,phone,tags,note — tags වෙන් කරන්න ; වලින්. Demo contacts කියන්නේ test numbers විතරයි, ඇත්ත customer numbers දාන්න එපා demo එකේ.</p>
-        <div class="mt-3 flex flex-wrap gap-2 text-sm">
-          <button @click="selectFiltered()" class="bg-slate-900 text-white font-bold px-3 py-2 rounded-lg">Select filtered (<span x-text="filteredContacts().length"></span>)</button>
-          <button @click="selectedIds=[];save()" class="border font-bold px-3 py-2 rounded-lg">Clear selection</button>
-          <span class="py-2 text-slate-500"><b x-text="selectedIds.length"></b> selected · <span class="si">තෝරලා තියෙනවා</span></span>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <button @click="selectFiltered()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition-colors">
+              Select all (<span x-text="filteredContacts().length"></span>)
+            </button>
+            <button x-show="selectedIds.length" @click="selectedIds=[];save()" class="border border-slate-200 hover:bg-slate-50 font-bold px-3 py-1.5 rounded-lg text-xs transition-colors">
+              Clear selection
+            </button>
+            <span class="text-xs text-slate-500 ml-1"><b class="text-slate-800" x-text="selectedIds.length"></b> selected · <span class="si">තෝරලා තියෙනවා</span></span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-slate-400 hidden sm:inline">CSV: name, phone, tags (;), note</span>
+            <button x-show="selectedIds.length" @click="view='compose'" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs transition-colors">
+              ✍️ Compose for <span x-text="selectedIds.length"></span> →
+            </button>
+          </div>
         </div>
       </div>
 
-      <form x-show="showContactForm" @submit.prevent="saveContact()" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 grid sm:grid-cols-2 gap-3">
-        <input aria-label="Contact name" autocomplete="name" x-model="form.name" required placeholder="Name · නම" class="border rounded-xl px-3 py-2.5 bg-white">
-        <input type="tel" aria-label="Contact phone" autocomplete="tel" x-model="form.phone" required placeholder="Phone e.g. 0771234567 or 94771234567" class="border rounded-xl px-3 py-2.5 bg-white">
-        <input aria-label="Contact tags" x-model="form.tags" placeholder="Tags (comma) e.g. vip, class-2027" class="border rounded-xl px-3 py-2.5 bg-white">
-        <input aria-label="Contact note" x-model="form.note" placeholder="Note · සටහන" class="border rounded-xl px-3 py-2.5 bg-white">
-        <label class="text-sm flex items-center gap-2"><input type="checkbox" x-model="form.optOut" class="w-4 h-4"> <span class="si">Opt-out (පණිවිඩ එපා කියලා තියෙනවා)</span></label>
+      <form x-show="showContactForm" x-transition @submit.prevent="saveContact()" class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-5 grid sm:grid-cols-2 gap-3 shadow-sm">
+        <div class="sm:col-span-2 font-extrabold text-sm text-emerald-950" x-text="form.id ? '✏️ Edit Contact' : '➕ New Contact'"></div>
+        <input aria-label="Contact name" autocomplete="name" x-model="form.name" required placeholder="Name · නම" class="border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm bg-white">
+        <input type="tel" aria-label="Contact phone" autocomplete="tel" x-model="form.phone" required placeholder="Phone e.g. 0771234567 or 94771234567" class="border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm bg-white">
+        <input aria-label="Contact tags" x-model="form.tags" placeholder="Tags (comma separated) e.g. vip, class-2027" class="border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm bg-white">
+        <input aria-label="Contact note" x-model="form.note" placeholder="Note · සටහන" class="border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm bg-white">
+        <label class="text-sm flex items-center gap-2 text-slate-700 cursor-pointer"><input type="checkbox" x-model="form.optOut" class="w-4 h-4 accent-emerald-600"> <span class="si">Opt-out (පණිවිඩ එපා කියලා තියෙනවා)</span></label>
         <div class="flex gap-2 sm:justify-end">
-          <button type="button" @click="showContactForm=false" class="border bg-white font-bold px-4 py-2.5 rounded-xl">Cancel</button>
-          <button class="bg-[#25d366] font-bold px-4 py-2.5 rounded-xl" x-text="form.id?'Save changes':'Add contact'"></button>
+          <button type="button" @click="showContactForm=false" class="border border-slate-200 bg-white hover:bg-slate-50 font-bold px-4 py-2 rounded-xl text-sm">Cancel</button>
+          <button class="bg-[#25d366] hover:bg-[#20bd5a] text-[#0b141a] font-bold px-5 py-2 rounded-xl text-sm" x-text="form.id?'Save changes':'Add contact'"></button>
         </div>
       </form>
 
-      <div class="bg-white rounded-2xl shadow-sm overflow-x-auto">
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-x-auto">
         <table class="w-full text-sm min-w-[640px]">
-          <thead class="bg-slate-50 text-left text-xs text-slate-500"><tr>
-            <th class="p-3"></th><th class="p-3">Name</th><th class="p-3">Phone</th><th class="p-3">Tags</th><th class="p-3">Note</th><th class="p-3 text-right">Actions</th>
-          </tr></thead>
-          <tbody>
+          <thead class="bg-slate-50/80 text-left text-xs font-bold text-slate-500 uppercase tracking-wider border-b border-slate-200/70">
+            <tr>
+              <th class="p-3.5 w-10"></th>
+              <th class="p-3.5">Name</th>
+              <th class="p-3.5">Phone</th>
+              <th class="p-3.5">Tags</th>
+              <th class="p-3.5">Note</th>
+              <th class="p-3.5 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
             <template x-for="c in filteredContacts()" :key="c.id">
-              <tr class="border-t hover:bg-emerald-50/50">
-                <td class="p-3"><input type="checkbox" aria-label="Select contact" class="w-4 h-4" :checked="selectedIds.includes(c.id)" @change="toggleSelect(c.id)"></td>
-                <td class="p-3 font-bold"><span x-text="c.name"></span>
-                  <span x-show="c.optOut" class="ml-1 text-[11px] bg-rose-100 text-rose-700 font-bold px-1.5 py-0.5 rounded">OPT-OUT</span>
-                  <span x-show="c.demo" class="ml-1 text-[11px] bg-sky-100 text-sky-700 font-bold px-1.5 py-0.5 rounded">DEMO</span></td>
-                <td class="p-3" x-text="c.phone"></td>
-                <td class="p-3"><template x-for="(t,ti) in c.tags" :key="ti"><span class="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-2 py-0.5 rounded-full mr-1" x-text="t"></span></template></td>
-                <td class="p-3 text-slate-500" x-text="c.note"></td>
-                <td class="p-3 text-right whitespace-nowrap">
-                  <button @click="previewContactId=c.id;view='compose'" class="font-bold text-emerald-700 px-2">Message</button>
-                  <button @click="openContactForm(c)" class="font-bold text-slate-600 px-2">Edit</button>
-                  <button @click="deleteContact(c)" class="font-bold text-rose-600 px-2">Delete</button>
+              <tr class="hover:bg-emerald-50/40 transition-colors">
+                <td class="p-3.5"><input type="checkbox" aria-label="Select contact" class="w-4 h-4 accent-emerald-600 cursor-pointer" :checked="selectedIds.includes(c.id)" @change="toggleSelect(c.id)"></td>
+                <td class="p-3.5">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-full font-bold text-xs grid place-items-center shrink-0" :class="avatarClass(c.name)" x-text="(c.name||'?').charAt(0).toUpperCase()"></div>
+                    <div>
+                      <span class="font-bold text-slate-900" x-text="c.name"></span>
+                      <span x-show="c.optOut" class="ml-1.5 text-[10px] bg-rose-100 text-rose-700 font-bold px-1.5 py-0.5 rounded">OPT-OUT</span>
+                      <span x-show="c.demo" class="ml-1 text-[10px] bg-sky-100 text-sky-700 font-bold px-1.5 py-0.5 rounded">DEMO</span>
+                    </div>
+                  </div>
+                </td>
+                <td class="p-3.5 font-mono text-xs text-slate-600" x-text="c.phone"></td>
+                <td class="p-3.5">
+                  <template x-for="(t,ti) in c.tags" :key="ti">
+                    <span class="inline-block bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-xs font-semibold px-2 py-0.5 rounded-full mr-1" x-text="t"></span>
+                  </template>
+                </td>
+                <td class="p-3.5 text-slate-500 text-xs" x-text="c.note"></td>
+                <td class="p-3.5 text-right whitespace-nowrap space-x-1">
+                  <button @click="previewContactId=c.id;view='compose'" class="font-bold text-emerald-700 hover:bg-emerald-50 px-2.5 py-1.5 rounded-lg text-xs transition-colors">Message</button>
+                  <button @click="openContactForm(c)" class="font-bold text-slate-600 hover:bg-slate-100 px-2.5 py-1.5 rounded-lg text-xs transition-colors">Edit</button>
+                  <button @click="deleteContact(c)" class="font-bold text-rose-600 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg text-xs transition-colors">Delete</button>
                 </td>
               </tr>
             </template>
           </tbody>
         </table>
-        <p x-show="!filteredContacts().length" class="p-5 text-sm text-slate-500 si">Contacts නැහැ. Add කරන්න හරි CSV import කරන්න හරි.</p>
+        <p x-show="!filteredContacts().length" class="p-8 text-center text-sm text-slate-400 si">Contacts නැහැ. අලුත් contact එකක් add කරන්න හෝ CSV import කරන්න.</p>
       </div>
     </section>
 
     <!-- COMPOSE -->
-    <section x-show="view==='compose'" class="p-4 grid lg:grid-cols-5 gap-4 items-start">
+    <section x-show="view==='compose'" class="p-5 max-w-6xl mx-auto grid lg:grid-cols-5 gap-5 items-start">
       <div class="lg:col-span-3 space-y-4">
-        <div class="bg-white rounded-2xl p-5 shadow-sm space-y-3">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-3.5">
           <div class="flex flex-wrap gap-2 items-center">
-            <h2 class="font-extrabold mr-auto">✍️ Compose · <span class="si">පණිවිඩය ලියන්න</span></h2>
-            <select aria-label="Load template" x-model="templateId" @change="loadTemplate()" class="border rounded-lg px-2 py-2 text-sm">
+            <h2 class="font-extrabold text-base text-slate-900 mr-auto">✍️ Compose · <span class="si font-bold text-slate-600">පණිවිඩය ලියන්න</span></h2>
+            <select aria-label="Load template" x-model="templateId" @change="loadTemplate()" class="border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-slate-50">
               <option value="">Load template…</option>
               <template x-for="t in templates" :key="t.id"><option :value="t.id" x-text="t.name"></option></template>
             </select>
-            <button @click="saveTemplate()" class="border font-bold px-3 py-2 rounded-lg text-sm">Save template</button>
-            <button x-show="templateId" @click="deleteTemplate()" class="border font-bold px-3 py-2 rounded-lg text-sm text-rose-600">Delete</button>
+            <button @click="saveTemplate()" class="border border-slate-200 hover:bg-slate-50 font-bold px-3 py-1.5 rounded-xl text-xs transition-colors">Save template</button>
+            <button x-show="templateId" @click="deleteTemplate()" class="border border-rose-200 hover:bg-rose-50 font-bold px-3 py-1.5 rounded-xl text-xs text-rose-600 transition-colors">Delete</button>
           </div>
-          <textarea aria-label="Message text" x-model="message" rows="7" class="w-full border rounded-2xl p-3 si" placeholder="ආයුබෝවන් {{name}}! …"></textarea>
-          <div class="flex flex-wrap gap-2 text-xs">
-            <span class="text-slate-500 font-bold py-1.5">Insert:</span>
+
+          <textarea aria-label="Message text" x-model="message" rows="6" class="w-full border border-slate-200 rounded-2xl p-3.5 text-sm si bg-slate-50 focus:bg-white" placeholder="ආයුබෝවන් {{name}}! …"></textarea>
+
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <span class="text-slate-500 font-bold mr-1">Insert variable:</span>
             <template x-for="v in ['{{name}}','{{phone}}','{{tag}}','{{note}}']" :key="v">
-              <button @click="message+=v" class="bg-slate-100 hover:bg-emerald-100 font-mono font-bold px-2.5 py-1.5 rounded-lg" x-text="v"></button>
+              <button @click="message+=v" class="bg-slate-100 hover:bg-emerald-100 hover:text-emerald-900 font-mono font-bold px-2.5 py-1 rounded-lg transition-colors" x-text="v"></button>
             </template>
-            <span class="ml-auto text-slate-500 py-1.5"><b x-text="[...message].length"></b> characters</span>
+            <span class="ml-auto text-slate-400 font-medium"><b class="text-slate-700" x-text="[...message].length"></b> / 4096 chars</span>
           </div>
-          <div>
-            <div class="text-xs font-bold text-slate-500 mb-1.5">⚡ Quick replies · <span class="si">ඉක්මන් පිළිතුරු</span></div>
-            <div class="flex flex-wrap gap-2">
+
+          <div class="pt-2 border-t border-slate-100">
+            <div class="text-xs font-bold text-slate-500 mb-2">⚡ Quick replies · <span class="si font-normal">ඉක්මන් පිළිතුරු</span></div>
+            <div class="flex flex-wrap gap-1.5">
               <template x-for="(q,qi) in quickReplies" :key="qi">
-                <button @click="message=q" class="border hover:border-emerald-400 text-sm px-3 py-1.5 rounded-full si" x-text="q"></button>
+                <button @click="message=q" class="border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 text-xs px-3 py-1.5 rounded-full si transition-colors" x-text="q"></button>
               </template>
-              <button @click="addQuickReply()" class="text-sm font-bold text-emerald-700 px-2">+ Add</button>
+              <button @click="addQuickReply()" class="text-xs font-bold text-emerald-700 hover:bg-emerald-50 px-2.5 py-1.5 rounded-full transition-colors">+ Add</button>
             </div>
           </div>
-          <label class="block text-sm font-bold">Preview for
-            <select aria-label="Preview contact" x-model="previewContactId" class="ml-2 border rounded-lg px-2 py-2 font-semibold">
+
+          <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2 text-sm">
+            <label class="font-bold text-slate-700 text-xs">Preview for:</label>
+            <select aria-label="Preview contact" x-model="previewContactId" class="border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold bg-slate-50 flex-1 min-w-[180px]">
               <template x-for="c in contacts" :key="c.id"><option :value="c.id" x-text="c.name+' ('+c.phone+')'"></option></template>
             </select>
-          </label>
+          </div>
         </div>
 
-        <div class="bg-white rounded-2xl p-5 shadow-sm">
-          <h2 class="font-extrabold">📤 Send · <span class="si">යවන්න</span></h2>
-          <p class="text-sm text-slate-500 mt-1">
-            Recipients: <b x-text="recipients().length"></b>
-            <span x-show="selectedIds.length" class="si">(තෝරපු අය)</span>
-            <span x-show="!selectedIds.length" class="si">(තෝරලා නැත්නම් preview contact විතරයි)</span>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="font-extrabold text-base text-slate-900">📤 Send · <span class="si font-bold text-slate-600">යවන්න</span></h2>
+            <span class="text-xs font-bold bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-full">
+              <span x-text="recipients().length"></span> recipient(s)
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1.5 si">
+            <span x-show="selectedIds.length">තෝරපු contacts වලට යැවෙයි</span>
+            <span x-show="!selectedIds.length">Contacts තෝරලා නැති නිසා preview contact එකට පමණක් යැවෙයි</span>
             · Opt-out අය automatically skip වෙනවා.
           </p>
-          <div class="mt-3 flex flex-wrap gap-2">
-            <button @click="startQueue()" class="bg-[#25d366] font-bold px-4 py-3 rounded-xl">▶ Start bulk queue (Demo)</button>
-            <button @click="sendApiBulk()" :disabled="sending" class="bg-slate-900 text-white font-bold px-4 py-3 rounded-xl disabled:opacity-50">
+          <div class="mt-4 flex flex-wrap gap-2.5">
+            <button @click="startQueue()" class="bg-[#25d366] hover:bg-[#20bd5a] text-[#0b141a] font-bold px-4 py-2.5 rounded-xl text-sm transition-colors">▶ Start bulk queue (Demo)</button>
+            <button @click="sendApiBulk()" :disabled="sending" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-4 py-2.5 rounded-xl text-sm disabled:opacity-50 transition-colors">
               <span x-show="!sending">🚀 Send via API</span><span x-show="sending">Sending…</span>
             </button>
-            <button @click="view='contacts'" class="border font-bold px-4 py-3 rounded-xl">Choose recipients</button>
+            <button @click="view='contacts'" class="border border-slate-200 hover:bg-slate-50 font-bold px-4 py-2.5 rounded-xl text-sm transition-colors">Choose recipients</button>
           </div>
-          <p x-show="apiResult" class="mt-3 text-sm rounded-xl px-3 py-2" :class="apiOk?'bg-emerald-50 text-emerald-800':'bg-rose-50 text-rose-700'" x-text="apiResult"></p>
+          <p x-show="apiResult" class="mt-3 text-sm rounded-xl px-3.5 py-2.5 font-medium" :class="apiOk?'bg-emerald-50 text-emerald-800 border border-emerald-200':'bg-rose-50 text-rose-700 border border-rose-200'" x-text="apiResult"></p>
         </div>
 
-        <div class="bg-white rounded-2xl p-5 shadow-sm">
-          <h2 class="font-extrabold">⏰ Scheduled reminder · <span class="si">මතක් කිරීමක් දාන්න</span></h2>
-          <div class="grid sm:grid-cols-3 gap-2 mt-3">
-            <input type="datetime-local" aria-label="Reminder date and time" x-model="reminderWhen" class="border rounded-xl px-3 py-2.5">
-            <input aria-label="Reminder note" x-model="reminderNote" placeholder="Note · සටහන" class="border rounded-xl px-3 py-2.5 si">
-            <button @click="addReminder()" class="bg-teal-600 text-white font-bold rounded-xl py-2.5">Add reminder</button>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <h2 class="font-extrabold text-base text-slate-900">⏰ Scheduled Reminder · <span class="si font-bold text-slate-600">මතක් කිරීමක් දාන්න</span></h2>
+          <div class="grid sm:grid-cols-3 gap-2.5 mt-3">
+            <input type="datetime-local" aria-label="Reminder date and time" x-model="reminderWhen" class="border border-slate-200 rounded-xl px-3 py-2 text-xs bg-slate-50">
+            <input aria-label="Reminder note" x-model="reminderNote" placeholder="Note · සටහන" class="border border-slate-200 rounded-xl px-3 py-2 text-xs si bg-slate-50">
+            <button @click="addReminder()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl py-2 text-xs transition-colors">+ Add reminder</button>
           </div>
-          <ul class="mt-3 space-y-2 text-sm">
+          <ul class="mt-3 space-y-2 text-xs">
             <template x-for="r in reminders" :key="r.id">
-              <li class="flex justify-between gap-2 border rounded-xl px-3 py-2">
-                <span><b x-text="r.contactName"></b> — <span x-text="r.note"></span> <span class="text-slate-400" x-text="fmtTime(r.when)"></span></span>
-                <button @click="reminders=reminders.filter(x=>x.id!==r.id);save()" class="text-rose-600 font-bold">✕</button>
+              <li class="flex justify-between items-center gap-2 bg-slate-50 border border-slate-200/60 rounded-xl px-3 py-2">
+                <span><b class="text-slate-900" x-text="r.contactName"></b> — <span x-text="r.note"></span> <span class="text-slate-400 ml-1" x-text="fmtTime(r.when)"></span></span>
+                <button @click="reminders=reminders.filter(x=>x.id!==r.id);save()" class="text-rose-600 hover:text-rose-800 font-bold px-1">✕</button>
               </li>
             </template>
           </ul>
@@ -245,152 +408,194 @@
 
       <!-- Phone preview -->
       <div class="lg:col-span-2 lg:sticky lg:top-20">
-        <div class="mx-auto w-[300px] max-w-full rounded-[2rem] border-[10px] border-slate-900 overflow-hidden shadow-xl">
+        <div class="mx-auto w-[310px] max-w-full rounded-[2.25rem] border-[10px] border-slate-900 bg-slate-900 overflow-hidden shadow-2xl">
           <div class="bg-[#1f2c34] text-white px-4 py-3 flex items-center gap-3">
             <div class="w-9 h-9 rounded-full bg-[#25d366] grid place-items-center font-black text-[#0b141a]" x-text="(previewContact()?.name||'?').charAt(0)"></div>
-            <div class="min-w-0"><div class="font-bold text-sm truncate" x-text="previewContact()?.name||'—'"></div>
-            <div class="text-[11px] text-emerald-300">online</div></div>
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-sm truncate" x-text="previewContact()?.name||'—'"></div>
+              <div class="text-[11px] text-emerald-300" x-text="previewContact()?.phone || 'online'"></div>
+            </div>
           </div>
-          <div class="wa-bg min-h-[340px] p-3">
-            <div class="bubble ml-auto max-w-[85%] px-3 py-2 text-sm shadow">
+          <div class="wa-bg min-h-[350px] p-3.5 flex flex-col justify-end">
+            <div class="bubble ml-auto max-w-[88%] px-3.5 py-2.5 text-sm shadow-md">
               <span class="si" x-text="personalized(previewContact()) || '…'"></span>
-              <div class="text-right text-[10px] text-emerald-200 mt-1"><span x-text="nowTime()"></span> ✓✓</div>
+              <div class="text-right text-[10px] text-emerald-200/80 mt-1"><span x-text="nowTime()"></span> ✓✓</div>
             </div>
           </div>
           <div class="bg-[#1f2c34] px-3 py-2.5 flex gap-2 items-center">
-            <div class="flex-1 bg-[#2a3942] text-slate-300 text-sm rounded-full px-3 py-2 si">පණිවිඩයක් ලියන්න…</div>
-            <div class="w-10 h-10 rounded-full bg-[#25d366] grid place-items-center font-black text-[#0b141a]">➤</div>
+            <div class="flex-1 bg-[#2a3942] text-slate-300 text-xs rounded-full px-3.5 py-2.5 si">පණිවිඩයක් ලියන්න…</div>
+            <div class="w-9 h-9 rounded-full bg-[#25d366] grid place-items-center font-black text-[#0b141a] text-sm">➤</div>
           </div>
         </div>
-        <p class="text-center text-xs text-slate-500 mt-2 si">Live preview — {{name}} වගේ variables ඒ ඒ කෙනාට ගැලපෙන්න මාරු වෙනවා.</p>
+        <p class="text-center text-xs text-slate-400 mt-3 si">Live preview — variables ඒ ඒ කෙනාට ගැලපෙන්න මාරු වෙනවා.</p>
       </div>
     </section>
 
     <!-- QUEUE -->
-    <section x-show="view==='queue'" class="p-4 space-y-4">
-      <div class="bg-white rounded-2xl p-5 shadow-sm">
-        <h2 class="font-extrabold">📬 Bulk queue · <span class="si">එකින් එක යවන්න (Demo mode)</span></h2>
-        <p class="text-sm text-slate-500 mt-1 si">WhatsApp එකේ Send ඔබලා ආපහු ඇවිත් "Mark sent &amp; next" ඔබන්න. Opt-out අය queue එකට එන්නේ නැහැ.</p>
-        <template x-if="!queue.length">
-          <div class="mt-4"><p class="text-sm si">Queue එක හිස්. Compose එකෙන් පටන් ගන්න.</p>
-          <button @click="view='compose'" class="mt-3 bg-[#25d366] font-bold px-4 py-2.5 rounded-xl">Go to Compose</button></div>
-        </template>
-        <template x-if="queue.length && queueIndex<queue.length">
-          <div class="mt-4 border-2 border-emerald-300 rounded-2xl p-4">
-            <div class="text-xs font-bold text-slate-500">NOW · <span x-text="queueIndex+1"></span>/<span x-text="queue.length"></span></div>
-            <div class="text-xl font-black mt-1" x-text="queue[queueIndex].name"></div>
-            <div class="text-sm text-slate-500" x-text="queue[queueIndex].phone"></div>
-            <p class="mt-3 bg-emerald-50 rounded-xl p-3 text-sm si" x-text="queue[queueIndex].message"></p>
-            <div class="mt-4 flex flex-wrap gap-2">
-              <a :href="waLink(queue[queueIndex])" target="_blank" rel="noopener" class="bg-[#25d366] font-bold px-4 py-3 rounded-xl">💬 Open WhatsApp</a>
-              <button @click="queueMark('sent')" class="bg-slate-900 text-white font-bold px-4 py-3 rounded-xl">✓ Mark sent &amp; next</button>
-              <button @click="queueMark('skipped')" class="border font-bold px-4 py-3 rounded-xl">Skip</button>
+    <section x-show="view==='queue'" class="p-5 max-w-4xl mx-auto space-y-4">
+      <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-extrabold text-base text-slate-900">📬 Bulk Queue · <span class="si font-bold text-slate-600">එකින් එක යවන්න (Demo mode)</span></h2>
+            <p class="text-xs text-slate-500 mt-1 si">WhatsApp එකේ Send ඔබලා ආපහු ඇවිත් "Mark sent &amp; next" ඔබන්න.</p>
+          </div>
+          <button x-show="queue.length" @click="queue=[];queueIndex=0" class="border border-rose-200 hover:bg-rose-50 font-bold px-3 py-1.5 rounded-xl text-xs text-rose-600 transition-colors">Clear queue</button>
+        </div>
+
+        <template x-if="queue.length">
+          <div class="mt-4">
+            <div class="flex justify-between text-xs font-bold text-slate-500 mb-1.5">
+              <span>Progress</span>
+              <span><span x-text="Math.min(queueIndex, queue.length)"></span> / <span x-text="queue.length"></span></span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-[#25d366] transition-all duration-300" :style="'width:' + Math.round((Math.min(queueIndex, queue.length) / queue.length) * 100) + '%'"></div>
             </div>
           </div>
         </template>
-        <template x-if="queue.length && queueIndex>=queue.length">
-          <p class="mt-4 font-bold text-emerald-700 si">🎉 Queue එක ඉවරයි! History එක බලන්න.</p>
+
+        <template x-if="!queue.length">
+          <div class="mt-6 text-center py-8 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+            <p class="text-sm text-slate-500 si">Queue එක හිස්. Compose පිටුවෙන් පටන් ගන්න.</p>
+            <button @click="view='compose'" class="mt-3 bg-[#25d366] hover:bg-[#20bd5a] text-[#0b141a] font-bold px-4 py-2.5 rounded-xl text-sm transition-colors">Go to Compose</button>
+          </div>
         </template>
-        <ul class="mt-4 space-y-1.5 text-sm">
+
+        <template x-if="queue.length && queueIndex<queue.length">
+          <div class="mt-5 border-2 border-emerald-300 bg-emerald-50/30 rounded-2xl p-5">
+            <div class="text-xs font-bold text-emerald-700 uppercase tracking-wider">Up Next · <span x-text="queueIndex+1"></span> of <span x-text="queue.length"></span></div>
+            <div class="text-xl font-black text-slate-900 mt-1" x-text="queue[queueIndex].name"></div>
+            <div class="text-xs font-mono text-slate-500" x-text="queue[queueIndex].phone"></div>
+            <p class="mt-3 bg-white border border-emerald-200/70 rounded-xl p-3.5 text-sm si whitespace-pre-wrap" x-text="queue[queueIndex].message"></p>
+            <div class="mt-4 flex flex-wrap gap-2.5">
+              <a :href="waLink(queue[queueIndex])" target="_blank" rel="noopener" class="bg-[#25d366] hover:bg-[#20bd5a] text-[#0b141a] font-bold px-4 py-2.5 rounded-xl text-sm transition-colors">💬 Open WhatsApp</a>
+              <button @click="queueMark('sent')" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-4 py-2.5 rounded-xl text-sm transition-colors">✓ Mark sent &amp; next</button>
+              <button @click="queueMark('skipped')" class="border border-slate-200 bg-white hover:bg-slate-50 font-bold px-4 py-2.5 rounded-xl text-sm transition-colors">Skip</button>
+            </div>
+          </div>
+        </template>
+
+        <template x-if="queue.length && queueIndex>=queue.length">
+          <div class="mt-5 p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between">
+            <p class="font-bold text-emerald-800 si">🎉 Queue එක ඉවරයි! History එකෙන් විස්තර බලන්න.</p>
+            <button @click="view='history'" class="bg-emerald-600 text-white font-bold px-3.5 py-2 rounded-xl text-xs">View History</button>
+          </div>
+        </template>
+
+        <ul x-show="queue.length" class="mt-5 space-y-2 text-sm">
           <template x-for="(q,i) in queue" :key="q.id">
-            <li class="flex justify-between border rounded-xl px-3 py-2" :class="i===queueIndex?'border-emerald-400 bg-emerald-50':''">
-              <span><b x-text="q.name"></b> <span class="text-slate-400" x-text="q.phone"></span></span>
-              <span class="font-bold" :class="q.state==='sent'?'text-emerald-600':q.state==='skipped'?'text-amber-600':'text-slate-400'" x-text="q.state||'waiting'"></span>
+            <li class="flex justify-between items-center border rounded-xl px-3.5 py-2.5"
+                :class="i===queueIndex ? 'border-emerald-400 bg-emerald-50/70' : 'border-slate-200/70 bg-white'">
+              <span><b class="text-slate-900" x-text="q.name"></b> <span class="text-xs font-mono text-slate-400 ml-1" x-text="q.phone"></span></span>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full"
+                    :class="q.state==='sent'?'bg-emerald-100 text-emerald-800':q.state==='skipped'?'bg-amber-100 text-amber-800':'bg-slate-100 text-slate-500'"
+                    x-text="q.state||'waiting'"></span>
             </li>
           </template>
         </ul>
-        <button x-show="queue.length" @click="queue=[];queueIndex=0" class="mt-3 border font-bold px-4 py-2.5 rounded-xl text-rose-600">Clear queue</button>
       </div>
     </section>
 
     <!-- HISTORY -->
-    <section x-show="view==='history'" class="p-4 space-y-4">
-      <div class="bg-white rounded-2xl p-4 shadow-sm flex flex-wrap gap-2 items-center">
-        <input type="search" aria-label="Search history" x-model="historySearch" placeholder="🔎 Search history…" class="border rounded-xl px-3 py-2.5 flex-1 min-w-[170px]">
-        <select aria-label="Filter history by status" x-model="historyFilter" class="border rounded-xl px-3 py-2.5">
+    <section x-show="view==='history'" class="p-5 max-w-6xl mx-auto space-y-4">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-wrap gap-2.5 items-center">
+        <input type="search" aria-label="Search history" x-model="historySearch" placeholder="🔎 Search history…"
+               class="border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm flex-1 min-w-[180px] bg-slate-50 focus:bg-white">
+        <select aria-label="Filter history by status" x-model="historyFilter" class="border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white">
           <option value="">All statuses</option><option value="sent">sent</option><option value="failed">failed</option><option value="skipped">skipped</option>
         </select>
-        <button @click="exportHistoryCSV()" class="border font-bold px-4 py-2.5 rounded-xl">⬇ Export CSV</button>
-        <button @click="clearHistory()" class="border font-bold px-4 py-2.5 rounded-xl text-rose-600">Clear history</button>
+        <button @click="exportHistoryCSV()" class="border border-slate-200 hover:bg-slate-50 font-bold px-3.5 py-2.5 rounded-xl text-sm transition-colors">⬇ Export CSV</button>
+        <button @click="clearHistory()" class="border border-rose-200 hover:bg-rose-50 font-bold px-3.5 py-2.5 rounded-xl text-sm text-rose-600 transition-colors">Clear history</button>
       </div>
-      <div class="bg-white rounded-2xl shadow-sm overflow-x-auto">
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-x-auto">
         <table class="w-full text-sm min-w-[680px]">
-          <thead class="bg-slate-50 text-left text-xs text-slate-500"><tr><th class="p-3">Time</th><th class="p-3">Contact</th><th class="p-3">Mode</th><th class="p-3">Status</th><th class="p-3">Message</th></tr></thead>
-          <tbody>
+          <thead class="bg-slate-50/80 text-left text-xs font-bold text-slate-500 uppercase tracking-wider border-b border-slate-200/70">
+            <tr><th class="p-3.5">Time</th><th class="p-3.5">Contact</th><th class="p-3.5">Mode</th><th class="p-3.5">Status</th><th class="p-3.5">Message</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
             <template x-for="h in filteredHistory()" :key="h.id">
-              <tr class="border-t"><td class="p-3 whitespace-nowrap text-slate-500" x-text="fmtTime(h.time)"></td>
-              <td class="p-3 font-bold"><span x-text="h.contactName"></span><div class="font-normal text-xs text-slate-400" x-text="h.phone"></div></td>
-              <td class="p-3" x-text="h.mode"></td>
-              <td class="p-3"><span class="font-bold px-2 py-0.5 rounded-full text-xs" :class="h.status==='sent'?'bg-emerald-100 text-emerald-800':h.status==='skipped'?'bg-amber-100 text-amber-800':'bg-rose-100 text-rose-700'" x-text="h.status"></span>
-                <div x-show="h.detail" class="text-xs text-rose-500 mt-1" x-text="h.detail"></div></td>
-              <td class="p-3 text-slate-600 si" x-text="h.message"></td></tr>
+              <tr class="hover:bg-slate-50/70">
+                <td class="p-3.5 whitespace-nowrap text-xs text-slate-500" x-text="fmtTime(h.time)"></td>
+                <td class="p-3.5">
+                  <div class="font-bold text-slate-900" x-text="h.contactName"></div>
+                  <div class="font-mono text-xs text-slate-400" x-text="h.phone"></div>
+                </td>
+                <td class="p-3.5 text-xs font-semibold uppercase text-slate-500" x-text="h.mode"></td>
+                <td class="p-3.5">
+                  <span class="font-bold px-2.5 py-0.5 rounded-full text-xs"
+                        :class="h.status==='sent'?'bg-emerald-100 text-emerald-800':h.status==='skipped'?'bg-amber-100 text-amber-800':'bg-rose-100 text-rose-700'"
+                        x-text="h.status"></span>
+                  <div x-show="h.detail" class="text-xs text-rose-500 mt-1" x-text="h.detail"></div>
+                </td>
+                <td class="p-3.5 text-slate-600 si text-xs max-w-md" x-text="h.message"></td>
+              </tr>
             </template>
           </tbody>
         </table>
-        <p x-show="!filteredHistory().length" class="p-5 text-sm text-slate-500 si">History එකේ මුකුත් නැහැ.</p>
+        <p x-show="!filteredHistory().length" class="p-8 text-center text-sm text-slate-400 si">History එකේ මුකුත් නැහැ.</p>
       </div>
     </section>
 
     <!-- SETTINGS / API -->
-    <section x-show="view==='settings'" class="p-4 space-y-4 max-w-3xl">
-      <div class="bg-amber-50 border border-amber-300 rounded-2xl p-4 text-sm">
-        <b>⚠️ Security · <span class="si">ආරක්ෂාව</span></b>
-        <ul class="list-disc list-inside mt-2 space-y-1 text-slate-700">
-          <li class="si">API token එක code එකේවත්, GitHub repo එකේවත්, localStorage එකේවත් <b>කවදාවත්</b> දාන්න එපා.</li>
-          <li class="si">මෙතන token එක තියෙන්නේ sessionStorage එකේ විතරයි — tab එක වැහුවම මැකෙනවා.</li>
-          <li class="si">Demo එකේ ඇත්ත customer numbers පාවිච්චි කරන්න එපා. Test numbers විතරයි.</li>
-          <li>Vercel නම්: token එක Environment Variable එකක දාලා server function එකකින් යවන්න, API mode එක password එකෙන් protect කරන්න.</li>
-        </ul>
-      </div>
+    <section x-show="view==='settings'" class="p-5 max-w-2xl mx-auto space-y-5">
+      <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+        <div class="flex items-center justify-between">
+          <h2 class="font-extrabold text-base text-slate-900">🔐 WhatsApp Cloud API Settings</h2>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-full"
+                :class="unlocked ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'"
+                x-text="unlocked ? 'Unlocked' : 'Locked'"></span>
+        </div>
 
-      <div class="bg-white rounded-2xl p-5 shadow-sm">
-        <h2 class="font-extrabold">🔐 API settings <span class="text-slate-400 font-semibold text-sm">(password protected)</span></h2>
         <template x-if="!unlocked">
           <div class="mt-4 space-y-3">
-            <p class="text-sm text-slate-500 si" x-text="hasPin?'PIN එක ගහලා unlock කරන්න.':'මුලින්ම PIN එකක් හදන්න (අංක 4+). මේකෙන් API settings protect වෙනවා.'"></p>
+            <p class="text-sm text-slate-500 si" x-text="hasPin ? 'API settings බලන්න PIN එක ඇතුළත් කරන්න.' : 'මුලින්ම PIN එකක් හදන්න (අංක 4+). මේකෙන් API settings ආරක්ෂා වෙනවා.'"></p>
             <div class="flex gap-2">
-              <input type="password" aria-label="PIN" autocomplete="current-password" x-model="pinInput" placeholder="PIN" class="border rounded-xl px-3 py-2.5 flex-1" @keydown.enter="unlock()">
-              <button @click="unlock()" class="bg-slate-900 text-white font-bold px-4 py-2.5 rounded-xl" x-text="hasPin?'Unlock':'Set PIN & unlock'"></button>
+              <input type="password" aria-label="PIN" autocomplete="current-password" x-model="pinInput" placeholder="Enter PIN"
+                     class="border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm flex-1 bg-slate-50 focus:bg-white" @keydown.enter="unlock()">
+              <button @click="unlock()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition-colors" x-text="hasPin?'Unlock':'Set PIN & Unlock'"></button>
             </div>
-            <p x-show="pinError" class="text-sm text-rose-600 font-bold" x-text="pinError"></p>
-            <button x-show="hasPin" @click="resetPin()" class="text-sm font-bold text-slate-500 underline">PIN එක අමතකද? Reset කරන්න (token එකත් මැකෙනවා)</button>
+            <p x-show="pinError" class="text-xs text-rose-600 font-bold" x-text="pinError"></p>
+            <button x-show="hasPin" @click="resetPin()" class="text-xs font-semibold text-slate-400 hover:text-slate-600 underline">PIN එක අමතකද? Reset කරන්න</button>
           </div>
         </template>
+
         <template x-if="unlocked">
-          <div class="mt-4 space-y-3">
-            <label class="block text-sm font-bold">WhatsApp Cloud API token
-              <input type="password" x-model="apiToken" @input="saveSession()" placeholder="EAAG… (session එකේ විතරයි)" class="mt-1 w-full border rounded-xl px-3 py-2.5 font-normal"></label>
-            <label class="block text-sm font-bold">Phone number ID
-              <input x-model="phoneNumberId" @input="saveSession()" placeholder="e.g. 123456789012345" class="mt-1 w-full border rounded-xl px-3 py-2.5 font-normal"></label>
-            <label class="block text-sm font-bold">Proxy URL <span class="text-slate-400 font-semibold">(optional — CORS අවුලක් ආවොත්)</span>
-              <input x-model="proxyUrl" @input="saveSession()" placeholder="https://your-proxy.example/send" class="mt-1 w-full border rounded-xl px-3 py-2.5 font-normal"></label>
-            <p class="text-xs text-slate-500 leading-relaxed">
-              Browser එකෙන් කෙලින්ම <code>graph.facebook.com</code> එකට යවනකොට සමහර වෙලාවට <b>CORS</b> නිසා block වෙන්න පුළුවන්.
-              එහෙම වුණොත් උඩ proxy URL එකක් දාන්න (උදා: Vercel serverless function එකක්) — app එක එතකොට
-              <code>{phoneNumberId, to, message}</code> JSON එක proxy එකට යවනවා, token එක server එකේ env එකේ තියාගන්න.
-            </p>
-            <div class="flex flex-wrap gap-2">
-              <button @click="testApi()" :disabled="sending" class="bg-[#25d366] font-bold px-4 py-2.5 rounded-xl disabled:opacity-50">Send test to preview contact</button>
-              <button @click="lock()" class="border font-bold px-4 py-2.5 rounded-xl">🔒 Lock &amp; clear token</button>
+          <div class="mt-4 space-y-4">
+            <label class="block text-xs font-bold text-slate-700">WhatsApp Cloud API Token
+              <input type="password" x-model="apiToken" @input="saveSession()" placeholder="EAAG…"
+                     class="mt-1.5 w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-normal bg-slate-50 focus:bg-white">
+            </label>
+            <label class="block text-xs font-bold text-slate-700">Phone Number ID
+              <input x-model="phoneNumberId" @input="saveSession()" placeholder="e.g. 123456789012345"
+                     class="mt-1.5 w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-normal bg-slate-50 focus:bg-white">
+            </label>
+            <label class="block text-xs font-bold text-slate-700">Proxy URL <span class="text-slate-400 font-normal">(optional — CORS block වුණොත් පමණක්)</span>
+              <input x-model="proxyUrl" @input="saveSession()" placeholder="https://your-proxy.example/send"
+                     class="mt-1.5 w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-normal bg-slate-50 focus:bg-white">
+            </label>
+            <div class="flex flex-wrap gap-2.5 pt-1">
+              <button @click="testApi()" :disabled="sending" class="bg-[#25d366] hover:bg-[#20bd5a] text-[#0b141a] font-bold px-4 py-2.5 rounded-xl text-sm disabled:opacity-50 transition-colors">Send test message</button>
+              <button @click="lock()" class="border border-slate-200 hover:bg-slate-50 font-bold px-4 py-2.5 rounded-xl text-sm transition-colors">🔒 Lock &amp; clear token</button>
             </div>
-            <p x-show="apiResult" class="text-sm rounded-xl px-3 py-2" :class="apiOk?'bg-emerald-50 text-emerald-800':'bg-rose-50 text-rose-700'" x-text="apiResult"></p>
+            <p x-show="apiResult" class="text-sm rounded-xl px-3.5 py-2.5 font-medium" :class="apiOk?'bg-emerald-50 text-emerald-800 border border-emerald-200':'bg-rose-50 text-rose-700 border border-rose-200'" x-text="apiResult"></p>
           </div>
         </template>
       </div>
 
-      <div class="bg-white rounded-2xl p-5 shadow-sm text-sm space-y-2">
-        <h2 class="font-extrabold">🧪 Cloud API test number එක ගන්නේ කොහොමද?</h2>
-        <ol class="list-decimal list-inside space-y-1.5 text-slate-600">
-          <li>developers.facebook.com → My Apps → Create App → <b>WhatsApp</b> product එක add කරන්න.</li>
-          <li>WhatsApp → API Setup එකේ <b>test number</b> එකයි, <b>Phone number ID</b> එකයි, temporary <b>access token</b> එකයි තියෙනවා.</li>
-          <li>"To" එකට ඔයාගේම number එක verify කරලා add කරන්න (test number එකෙන් යවන්න පුළුවන් verified numbers වලට විතරයි).</li>
-          <li>Token එකයි Phone number ID එකයි උඩ paste කරලා test එකක් යවන්න.</li>
+      <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm text-sm space-y-2.5">
+        <h2 class="font-extrabold text-base text-slate-900">🧪 Cloud API Setup Guide</h2>
+        <ol class="list-decimal list-inside space-y-1.5 text-slate-600 text-xs leading-relaxed">
+          <li><b>developers.facebook.com</b> → My Apps → Create App → <b>WhatsApp</b> product එක add කරන්න.</li>
+          <li>WhatsApp → API Setup වලින් <b>Phone number ID</b> සහ <b>Access Token</b> ගන්න.</li>
+          <li>"To" section එකේ ඔයාගේ mobile number එක verify කරලා add කරන්න.</li>
+          <li>Token සහ Phone number ID උඩ ඇතුළත් කරලා test message එකක් යවන්න.</li>
         </ol>
-        <p class="text-xs text-slate-400">Full guide එක README.md එකේ තියෙනවා.</p>
       </div>
     </section>
+    </div>
 
-    <footer class="p-4 text-center text-xs text-slate-400">WA Manager · Demo mode works without login · <span class="si">ආතල් එකේ A එකකට යන්න! 🚀</span></footer>
+    <footer class="p-4 text-center text-xs text-slate-400 border-t border-slate-200/60">WA Manager · WhatsApp Message Manager</footer>
   </main>
 </div>
 
@@ -801,6 +1006,26 @@ function waApp(){
     sentToday(){
       const today = new Date().toDateString();
       return this.history.filter(h => h.status === 'sent' && new Date(h.time).toDateString() === today).length;
+    },
+    weekly(){
+      const base = new Date(); base.setHours(0,0,0,0);
+      const today = base.toDateString();
+      const days = [];
+      for(let i = 6; i >= 0; i--){
+        const start = new Date(base); start.setDate(base.getDate() - i);
+        const end = new Date(start); end.setDate(start.getDate() + 1);
+        const sent = this.history.filter(h => h.status === 'sent' && new Date(h.time) >= start && new Date(h.time) < end).length;
+        days.push({date: start.toDateString(), label: start.toLocaleDateString([], {weekday:'short'}), sent, isToday: start.toDateString() === today});
+      }
+      const max = Math.max(1, ...days.map(d => d.sent));
+      return days.map(d => ({...d, pct: Math.round(d.sent / max * 100)}));
+    },
+    weekTotal(){ return this.weekly().reduce((n, d) => n + d.sent, 0); },
+    avatarClass(name){
+      const palette = ['bg-emerald-100 text-emerald-800','bg-sky-100 text-sky-800','bg-amber-100 text-amber-800',
+        'bg-rose-100 text-rose-700','bg-violet-100 text-violet-800','bg-teal-100 text-teal-800'];
+      let h = 0; for(const ch of String(name || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      return palette[h % palette.length];
     },
     successRate(){
       const done = this.history.filter(h => h.status === 'sent' || h.status === 'failed');
