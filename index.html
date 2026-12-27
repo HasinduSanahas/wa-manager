@@ -51,7 +51,7 @@
         <p class="text-xs text-slate-500 si" x-text="currentSub()"></p>
       </div>
       <label class="text-xs font-bold">Mode
-        <select x-model="mode" class="ml-1 border rounded-lg px-2 py-1.5 text-sm font-semibold">
+        <select aria-label="Sending mode" x-model="mode" class="ml-1 border rounded-lg px-2 py-1.5 text-sm font-semibold">
           <option value="demo">Demo (wa.me)</option>
           <option value="api">API (Cloud API)</option>
         </select>
@@ -111,8 +111,8 @@
     <section x-show="view==='contacts'" class="p-4 space-y-4">
       <div class="bg-white rounded-2xl p-4 shadow-sm">
         <div class="flex flex-wrap gap-2 items-center">
-          <input x-model="search" placeholder="🔎 Search name / phone / tag…" class="border rounded-xl px-3 py-2.5 flex-1 min-w-[180px]">
-          <select x-model="tagFilter" class="border rounded-xl px-3 py-2.5">
+          <input type="search" aria-label="Search contacts" x-model="search" placeholder="🔎 Search name / phone / tag…" class="border rounded-xl px-3 py-2.5 flex-1 min-w-[180px]">
+          <select aria-label="Filter by tag" x-model="tagFilter" class="border rounded-xl px-3 py-2.5">
             <option value="">All tags</option>
             <template x-for="t in allTags()" :key="t"><option :value="t" x-text="t"></option></template>
           </select>
@@ -131,10 +131,10 @@
       </div>
 
       <form x-show="showContactForm" @submit.prevent="saveContact()" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 grid sm:grid-cols-2 gap-3">
-        <input x-model="form.name" required placeholder="Name · නම" class="border rounded-xl px-3 py-2.5 bg-white">
-        <input x-model="form.phone" required placeholder="Phone e.g. 94771234567" class="border rounded-xl px-3 py-2.5 bg-white">
-        <input x-model="form.tags" placeholder="Tags (comma) e.g. vip, class-2027" class="border rounded-xl px-3 py-2.5 bg-white">
-        <input x-model="form.note" placeholder="Note · සටහන" class="border rounded-xl px-3 py-2.5 bg-white">
+        <input aria-label="Contact name" autocomplete="name" x-model="form.name" required placeholder="Name · නම" class="border rounded-xl px-3 py-2.5 bg-white">
+        <input type="tel" aria-label="Contact phone" autocomplete="tel" x-model="form.phone" required placeholder="Phone e.g. 0771234567 or 94771234567" class="border rounded-xl px-3 py-2.5 bg-white">
+        <input aria-label="Contact tags" x-model="form.tags" placeholder="Tags (comma) e.g. vip, class-2027" class="border rounded-xl px-3 py-2.5 bg-white">
+        <input aria-label="Contact note" x-model="form.note" placeholder="Note · සටහන" class="border rounded-xl px-3 py-2.5 bg-white">
         <label class="text-sm flex items-center gap-2"><input type="checkbox" x-model="form.optOut" class="w-4 h-4"> <span class="si">Opt-out (පණිවිඩ එපා කියලා තියෙනවා)</span></label>
         <div class="flex gap-2 sm:justify-end">
           <button type="button" @click="showContactForm=false" class="border bg-white font-bold px-4 py-2.5 rounded-xl">Cancel</button>
@@ -150,12 +150,12 @@
           <tbody>
             <template x-for="c in filteredContacts()" :key="c.id">
               <tr class="border-t hover:bg-emerald-50/50">
-                <td class="p-3"><input type="checkbox" class="w-4 h-4" :checked="selectedIds.includes(c.id)" @change="toggleSelect(c.id)"></td>
+                <td class="p-3"><input type="checkbox" aria-label="Select contact" class="w-4 h-4" :checked="selectedIds.includes(c.id)" @change="toggleSelect(c.id)"></td>
                 <td class="p-3 font-bold"><span x-text="c.name"></span>
                   <span x-show="c.optOut" class="ml-1 text-[11px] bg-rose-100 text-rose-700 font-bold px-1.5 py-0.5 rounded">OPT-OUT</span>
                   <span x-show="c.demo" class="ml-1 text-[11px] bg-sky-100 text-sky-700 font-bold px-1.5 py-0.5 rounded">DEMO</span></td>
                 <td class="p-3" x-text="c.phone"></td>
-                <td class="p-3"><template x-for="t in c.tags" :key="t"><span class="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-2 py-0.5 rounded-full mr-1" x-text="t"></span></template></td>
+                <td class="p-3"><template x-for="(t,ti) in c.tags" :key="ti"><span class="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-2 py-0.5 rounded-full mr-1" x-text="t"></span></template></td>
                 <td class="p-3 text-slate-500" x-text="c.note"></td>
                 <td class="p-3 text-right whitespace-nowrap">
                   <button @click="previewContactId=c.id;view='compose'" class="font-bold text-emerald-700 px-2">Message</button>
@@ -176,32 +176,32 @@
         <div class="bg-white rounded-2xl p-5 shadow-sm space-y-3">
           <div class="flex flex-wrap gap-2 items-center">
             <h2 class="font-extrabold mr-auto">✍️ Compose · <span class="si">පණිවිඩය ලියන්න</span></h2>
-            <select x-model="templateId" @change="loadTemplate()" class="border rounded-lg px-2 py-2 text-sm">
+            <select aria-label="Load template" x-model="templateId" @change="loadTemplate()" class="border rounded-lg px-2 py-2 text-sm">
               <option value="">Load template…</option>
               <template x-for="t in templates" :key="t.id"><option :value="t.id" x-text="t.name"></option></template>
             </select>
             <button @click="saveTemplate()" class="border font-bold px-3 py-2 rounded-lg text-sm">Save template</button>
             <button x-show="templateId" @click="deleteTemplate()" class="border font-bold px-3 py-2 rounded-lg text-sm text-rose-600">Delete</button>
           </div>
-          <textarea x-model="message" rows="7" class="w-full border rounded-2xl p-3 si" placeholder="ආයුබෝවන් {{name}}! …"></textarea>
+          <textarea aria-label="Message text" x-model="message" rows="7" class="w-full border rounded-2xl p-3 si" placeholder="ආයුබෝවන් {{name}}! …"></textarea>
           <div class="flex flex-wrap gap-2 text-xs">
             <span class="text-slate-500 font-bold py-1.5">Insert:</span>
             <template x-for="v in ['{{name}}','{{phone}}','{{tag}}','{{note}}']" :key="v">
               <button @click="message+=v" class="bg-slate-100 hover:bg-emerald-100 font-mono font-bold px-2.5 py-1.5 rounded-lg" x-text="v"></button>
             </template>
-            <span class="ml-auto text-slate-500 py-1.5"><b x-text="message.length"></b> characters</span>
+            <span class="ml-auto text-slate-500 py-1.5"><b x-text="[...message].length"></b> characters</span>
           </div>
           <div>
             <div class="text-xs font-bold text-slate-500 mb-1.5">⚡ Quick replies · <span class="si">ඉක්මන් පිළිතුරු</span></div>
             <div class="flex flex-wrap gap-2">
-              <template x-for="q in quickReplies" :key="q">
+              <template x-for="(q,qi) in quickReplies" :key="qi">
                 <button @click="message=q" class="border hover:border-emerald-400 text-sm px-3 py-1.5 rounded-full si" x-text="q"></button>
               </template>
               <button @click="addQuickReply()" class="text-sm font-bold text-emerald-700 px-2">+ Add</button>
             </div>
           </div>
           <label class="block text-sm font-bold">Preview for
-            <select x-model="previewContactId" class="ml-2 border rounded-lg px-2 py-2 font-semibold">
+            <select aria-label="Preview contact" x-model="previewContactId" class="ml-2 border rounded-lg px-2 py-2 font-semibold">
               <template x-for="c in contacts" :key="c.id"><option :value="c.id" x-text="c.name+' ('+c.phone+')'"></option></template>
             </select>
           </label>
@@ -228,8 +228,8 @@
         <div class="bg-white rounded-2xl p-5 shadow-sm">
           <h2 class="font-extrabold">⏰ Scheduled reminder · <span class="si">මතක් කිරීමක් දාන්න</span></h2>
           <div class="grid sm:grid-cols-3 gap-2 mt-3">
-            <input type="datetime-local" x-model="reminderWhen" class="border rounded-xl px-3 py-2.5">
-            <input x-model="reminderNote" placeholder="Note · සටහන" class="border rounded-xl px-3 py-2.5 si">
+            <input type="datetime-local" aria-label="Reminder date and time" x-model="reminderWhen" class="border rounded-xl px-3 py-2.5">
+            <input aria-label="Reminder note" x-model="reminderNote" placeholder="Note · සටහන" class="border rounded-xl px-3 py-2.5 si">
             <button @click="addReminder()" class="bg-teal-600 text-white font-bold rounded-xl py-2.5">Add reminder</button>
           </div>
           <ul class="mt-3 space-y-2 text-sm">
@@ -280,7 +280,7 @@
             <div class="text-xs font-bold text-slate-500">NOW · <span x-text="queueIndex+1"></span>/<span x-text="queue.length"></span></div>
             <div class="text-xl font-black mt-1" x-text="queue[queueIndex].name"></div>
             <div class="text-sm text-slate-500" x-text="queue[queueIndex].phone"></div>
-            <p class="mt-3 bg-emerald-50 rounded-xl p-3 text-sm si" x-text="personalized(queue[queueIndex])"></p>
+            <p class="mt-3 bg-emerald-50 rounded-xl p-3 text-sm si" x-text="queue[queueIndex].message"></p>
             <div class="mt-4 flex flex-wrap gap-2">
               <a :href="waLink(queue[queueIndex])" target="_blank" rel="noopener" class="bg-[#25d366] font-bold px-4 py-3 rounded-xl">💬 Open WhatsApp</a>
               <button @click="queueMark('sent')" class="bg-slate-900 text-white font-bold px-4 py-3 rounded-xl">✓ Mark sent &amp; next</button>
@@ -306,8 +306,8 @@
     <!-- HISTORY -->
     <section x-show="view==='history'" class="p-4 space-y-4">
       <div class="bg-white rounded-2xl p-4 shadow-sm flex flex-wrap gap-2 items-center">
-        <input x-model="historySearch" placeholder="🔎 Search history…" class="border rounded-xl px-3 py-2.5 flex-1 min-w-[170px]">
-        <select x-model="historyFilter" class="border rounded-xl px-3 py-2.5">
+        <input type="search" aria-label="Search history" x-model="historySearch" placeholder="🔎 Search history…" class="border rounded-xl px-3 py-2.5 flex-1 min-w-[170px]">
+        <select aria-label="Filter history by status" x-model="historyFilter" class="border rounded-xl px-3 py-2.5">
           <option value="">All statuses</option><option value="sent">sent</option><option value="failed">failed</option><option value="skipped">skipped</option>
         </select>
         <button @click="exportHistoryCSV()" class="border font-bold px-4 py-2.5 rounded-xl">⬇ Export CSV</button>
@@ -349,10 +349,11 @@
           <div class="mt-4 space-y-3">
             <p class="text-sm text-slate-500 si" x-text="hasPin?'PIN එක ගහලා unlock කරන්න.':'මුලින්ම PIN එකක් හදන්න (අංක 4+). මේකෙන් API settings protect වෙනවා.'"></p>
             <div class="flex gap-2">
-              <input type="password" x-model="pinInput" placeholder="PIN" class="border rounded-xl px-3 py-2.5 flex-1" @keydown.enter="unlock()">
+              <input type="password" aria-label="PIN" autocomplete="current-password" x-model="pinInput" placeholder="PIN" class="border rounded-xl px-3 py-2.5 flex-1" @keydown.enter="unlock()">
               <button @click="unlock()" class="bg-slate-900 text-white font-bold px-4 py-2.5 rounded-xl" x-text="hasPin?'Unlock':'Set PIN & unlock'"></button>
             </div>
             <p x-show="pinError" class="text-sm text-rose-600 font-bold" x-text="pinError"></p>
+            <button x-show="hasPin" @click="resetPin()" class="text-sm font-bold text-slate-500 underline">PIN එක අමතකද? Reset කරන්න (token එකත් මැකෙනවා)</button>
           </div>
         </template>
         <template x-if="unlocked">
@@ -405,28 +406,55 @@ function waReplace(template, contact){
     tags: (c.tags || []).join(', '),
     note: c.note || ''
   };
-  return String(template).replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (m, key) =>
-    Object.prototype.hasOwnProperty.call(vars, key) ? vars[key] : m);
+  return String(template).replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (m, key) => {
+    const k = key.toLowerCase();
+    return Object.prototype.hasOwnProperty.call(vars, k) ? vars[k] : m;
+  });
 }
 function waParseCSV(text){
-  const rows = []; let row = [], field = '', inQuotes = false;
-  const s = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  let s = String(text || '').replace(/^\ufeff/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  // Auto-detect comma vs semicolon delimiter from the first line (Excel in some locales uses ;)
+  const firstLine = s.split('\n').find(l => l.trim() !== '') || '';
+  const delim = (firstLine.split(';').length > firstLine.split(',').length) ? ';' : ',';
+  const rows = []; let row = [], field = '', inQuotes = false, fieldStarted = false;
   for(let i = 0; i < s.length; i++){
     const ch = s[i];
     if(inQuotes){
       if(ch === '"'){ if(s[i+1] === '"'){ field += '"'; i++; } else inQuotes = false; }
       else field += ch;
-    } else if(ch === '"') inQuotes = true;
-    else if(ch === ','){ row.push(field); field = ''; }
-    else if(ch === '\n'){ row.push(field); rows.push(row); row = []; field = ''; }
-    else field += ch;
+    } else if(ch === '"' && !fieldStarted){ inQuotes = true; fieldStarted = true; }
+    else if(ch === delim){ row.push(field); field = ''; fieldStarted = false; }
+    else if(ch === '\n'){ row.push(field); rows.push(row); row = []; field = ''; fieldStarted = false; }
+    else { field += ch; fieldStarted = true; }
   }
   if(field !== '' || row.length){ row.push(field); rows.push(row); }
   return rows.filter(r => r.some(c => String(c).trim() !== ''));
 }
-function waCleanPhone(p){ return String(p || '').replace(/[^0-9]/g, ''); }
-function waCSVCell(v){ const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
-if(typeof module !== 'undefined' && module.exports){ module.exports = { waReplace, waParseCSV, waCleanPhone, waCSVCell }; }
+function waCleanPhone(p){
+  let d = String(p || '').replace(/[^0-9]/g, '');
+  if(d.startsWith('00')) d = d.slice(2);                       // 0094... -> 94...
+  if(/^0\d{9}$/.test(d)) d = '94' + d.slice(1);               // LK local 0771234567 -> 94771234567
+  else if(/^7\d{8}$/.test(d)) d = '94' + d;                   // LK mobile without 0 -> 94...
+  return d;
+}
+function waValidPhone(raw){
+  const s = String(raw || '').trim();
+  if(!/^\+?[\d\s()\-]+$/.test(s)) return false;             // no letters/extensions
+  const d = waCleanPhone(s);
+  return d.length >= 9 && d.length <= 15;                      // E.164 bounds
+}
+function waCSVCell(v){
+  let s = String(v == null ? '' : v);
+  if(/^[=+\-@\t\r]/.test(s)) s = "'" + s;                    // spreadsheet formula-injection guard
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function waDedupeTags(tags){
+  const seen = new Set(), out = [];
+  (tags || []).forEach(t => { const v = String(t).trim(), k = v.toLowerCase();
+    if(v && !seen.has(k)){ seen.add(k); out.push(v); } });
+  return out;
+}
+if(typeof module !== 'undefined' && module.exports){ module.exports = { waReplace, waParseCSV, waCleanPhone, waValidPhone, waCSVCell, waDedupeTags }; }
 
 /* ---------- App ---------- */
 function waApp(){
@@ -458,23 +486,35 @@ function waApp(){
       this.apiToken = sessionStorage.getItem('wa_token') || '';
       this.phoneNumberId = sessionStorage.getItem('wa_phone_id') || '';
       this.proxyUrl = sessionStorage.getItem('wa_proxy') || '';
-      if(!this.contacts.length) this.seedDemo(false);
-      if(this.contacts.length) this.previewContactId = this.contacts[0].id;
+      if(!this.contacts.length && !localStorage.getItem('wa_seeded')) this.seedDemo(false);
+      this.selectedIds = this.selectedIds.filter(id => this.contacts.some(c => c.id === id));
+      if(this.contacts.length && !this.contacts.some(c => c.id === this.previewContactId))
+        this.previewContactId = this.contacts[0].id;
     },
     load(){
-      const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } };
-      this.contacts = get('wa_contacts', []); this.templates = get('wa_templates', []);
-      this.history = get('wa_history', []); this.reminders = get('wa_reminders', []);
-      this.selectedIds = get('wa_selected', []);
-      this.quickReplies = get('wa_quick', ['ආයුබෝවන්! කොහොමද? 😊','ස්තූතියි! 🙏','විස්තර එවන්නම්.','හෙට පන්තිය තියෙනවා.']);
+      const get = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : d; } catch(e){ return d; } };
+      this.contacts = get('wa_contacts', []).filter(c => c && typeof c === 'object').map(c => ({
+        id: String(c.id || this.uid()), name: String(c.name || ''), phone: waCleanPhone(c.phone || ''),
+        tags: waDedupeTags(Array.isArray(c.tags) ? c.tags : []), note: String(c.note || ''),
+        optOut: !!c.optOut, demo: !!c.demo }));
+      this.templates = get('wa_templates', []).filter(t => t && t.name && typeof t.body === 'string');
+      this.history = get('wa_history', []).filter(h => h && h.status);
+      this.reminders = get('wa_reminders', []).filter(r => r && r.when)
+        .sort((a,b) => String(a.when).localeCompare(String(b.when)));
+      this.selectedIds = get('wa_selected', []).map(String);
+      const quick = get('wa_quick', null);
+      this.quickReplies = (quick && quick.length) ? quick.map(String)
+        : ['ආයුබෝවන්! කොහොමද? 😊','ස්තූතියි! 🙏','විස්තර එවන්නම්.','හෙට පන්තිය තියෙනවා.'];
     },
     save(){
-      localStorage.setItem('wa_contacts', JSON.stringify(this.contacts));
-      localStorage.setItem('wa_templates', JSON.stringify(this.templates));
-      localStorage.setItem('wa_history', JSON.stringify(this.history));
-      localStorage.setItem('wa_reminders', JSON.stringify(this.reminders));
-      localStorage.setItem('wa_selected', JSON.stringify(this.selectedIds));
-      localStorage.setItem('wa_quick', JSON.stringify(this.quickReplies));
+      try {
+        localStorage.setItem('wa_contacts', JSON.stringify(this.contacts));
+        localStorage.setItem('wa_templates', JSON.stringify(this.templates));
+        localStorage.setItem('wa_history', JSON.stringify(this.history));
+        localStorage.setItem('wa_reminders', JSON.stringify(this.reminders));
+        localStorage.setItem('wa_selected', JSON.stringify(this.selectedIds));
+        localStorage.setItem('wa_quick', JSON.stringify(this.quickReplies));
+      } catch(e){ this.toast = 'Save කරන්න බැරි වුණා — browser storage පිරිලා වගේ.'; }
     },
     saveSession(){
       sessionStorage.setItem('wa_token', this.apiToken);
@@ -495,7 +535,10 @@ function waApp(){
         {name:'Demo Kasun (test)', phone:'94770000003', tags:['demo'], note:'Test number only'}
       ].map(c => ({...c, id:this.uid(), optOut:false, demo:true}));
       this.contacts = [...demo, ...this.contacts.filter(c => !c.demo)];
-      this.previewContactId = this.contacts[0].id; this.save();
+      this.selectedIds = this.selectedIds.filter(id => this.contacts.some(c => c.id === id));
+      this.previewContactId = this.contacts[0].id;
+      try { localStorage.setItem('wa_seeded', '1'); } catch(e){}
+      this.save();
       if(announce) this.notify('Demo contacts 3ක් දැම්මා (test numbers විතරයි).');
     },
 
@@ -518,48 +561,63 @@ function waApp(){
       this.showContactForm = true;
     },
     saveContact(){
+      if(!this.form.name.trim() || !waValidPhone(this.form.phone)){
+        this.notify('නමයි හරි phone number එකයි ඕනේ (උදා: 0771234567).'); return; }
       const phone = waCleanPhone(this.form.phone);
-      if(!this.form.name.trim() || phone.length < 9){ this.notify('නමයි හරි phone number එකයි ඕනේ.'); return; }
+      if(this.contacts.some(c => c.phone === phone && c.id !== this.form.id)){
+        this.notify('මේ number එක දැනටමත් contacts වල තියෙනවා.'); return; }
       const data = {name:this.form.name.trim(), phone,
-        tags:this.form.tags.split(',').map(t => t.trim()).filter(Boolean),
-        note:this.form.note.trim(), optOut:!!this.form.optOut};
+        tags:waDedupeTags(this.form.tags.split(',')),
+        note:this.form.note.trim(), optOut:!!this.form.optOut,
+        demo:/^9477000000\d$/.test(phone)};
       if(this.form.id){
         const i = this.contacts.findIndex(c => c.id === this.form.id);
         if(i > -1) this.contacts[i] = {...this.contacts[i], ...data};
-      } else this.contacts.unshift({id:this.uid(), demo:false, ...data});
+      } else this.contacts.unshift({id:this.uid(), ...data});
       this.showContactForm = false; this.save(); this.notify('Contact එක save වුණා ✅');
     },
     deleteContact(c){
       if(!confirm('Delete ' + c.name + '?')) return;
       this.contacts = this.contacts.filter(x => x.id !== c.id);
-      this.selectedIds = this.selectedIds.filter(x => x !== c.id); this.save();
+      this.selectedIds = this.selectedIds.filter(x => x !== c.id);
+      if(this.previewContactId === c.id) this.previewContactId = this.contacts[0]?.id || '';
+      this.save();
     },
     importCSV(ev){
-      const file = ev.target.files[0]; if(!file) return;
-      file.text().then(text => {
-        const rows = waParseCSV(text); if(!rows.length) return;
+      const file = ev.target.files[0]; if(!file) return Promise.resolve();
+      if(file.size > 2 * 1024 * 1024){ this.notify('CSV file එක ලොකු වැඩියි (2MB max).'); ev.target.value=''; return Promise.resolve(); }
+      return file.text().then(text => {
+        const rows = waParseCSV(text);
+        if(!rows.length){ this.notify('CSV එක හිස්.'); return; }
+        const aliases = {name:['name','full name','contact','නම'], phone:['phone','mobile','number','whatsapp','phone number','දුරකථන'],
+          tags:['tags','tag'], note:['note','notes'], optOut:['optout','opt-out','opt_out','opt out']};
         const head = rows[0].map(h => h.trim().toLowerCase());
-        const hasHead = head.includes('name') || head.includes('phone');
-        const idx = n => hasHead ? head.indexOf(n) : ['name','phone','tags','note'].indexOf(n);
+        const find = key => head.findIndex(h => aliases[key].includes(h));
+        const hasHead = find('name') > -1 || find('phone') > -1;
+        const idx = key => hasHead ? find(key) : ['name','phone','tags','note'].indexOf(key);
+        const cell = (r, key) => { const i = idx(key); return i > -1 ? String(r[i] || '') : ''; };
         let added = 0, skipped = 0;
         (hasHead ? rows.slice(1) : rows).forEach(r => {
-          const name = (r[idx('name')] || '').trim();
-          const phone = waCleanPhone(r[idx('phone')] || '');
-          if(!name || phone.length < 9){ skipped++; return; }
+          const name = cell(r,'name').trim(), rawPhone = cell(r,'phone').trim();
+          if(!name || !waValidPhone(rawPhone)){ skipped++; return; }
+          const phone = waCleanPhone(rawPhone);
           if(this.contacts.some(c => c.phone === phone)){ skipped++; return; }
-          this.contacts.push({id:this.uid(), name, phone, demo:false, optOut:false,
-            tags:String(r[idx('tags')] || '').split(/[;|]/).map(t => t.trim()).filter(Boolean),
-            note:(r[idx('note')] || '').trim()});
+          this.contacts.push({id:this.uid(), name, phone, demo:/^9477000000\d$/.test(phone),
+            optOut:/^(yes|true|1|y)$/i.test(cell(r,'optOut').trim()),
+            tags:waDedupeTags(cell(r,'tags').split(/[;|]/)),
+            note:cell(r,'note').trim()});
           added++;
         });
-        this.save(); ev.target.value = '';
+        this.save();
         this.notify('CSV import: ' + added + ' added, ' + skipped + ' skipped (duplicate/invalid).');
-      });
+      }).catch(() => this.notify('CSV එක කියවන්න බැරි වුණා.'))
+        .finally(() => { ev.target.value = ''; });
     },
     download(name, text){
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob(['\ufeff' + text], {type:'text/csv;charset=utf-8'}));
-      a.download = name; a.click(); URL.revokeObjectURL(a.href);
+      a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     },
     exportContactsCSV(){
       const lines = ['name,phone,tags,note,optOut'].concat(this.contacts.map(c =>
@@ -569,7 +627,7 @@ function waApp(){
 
     /* Compose */
     previewContact(){ return this.contacts.find(c => c.id === this.previewContactId) || this.contacts[0] || null; },
-    personalized(c){ return waReplace(this.message, c); },
+    personalized(c, useSnapshot){ return (useSnapshot && c && c.message) ? c.message : waReplace(this.message, c); },
     recipients(){
       const list = this.selectedIds.length
         ? this.contacts.filter(c => this.selectedIds.includes(c.id))
@@ -577,24 +635,32 @@ function waApp(){
       return list.filter(c => !c.optOut);
     },
     saveTemplate(){
-      const name = prompt('Template name:'); if(!name) return;
-      this.templates.push({id:this.uid(), name, body:this.message}); this.save(); this.notify('Template එක save වුණා ✅');
+      const name = (prompt('Template name:') || '').trim(); if(!name) return;
+      if(!this.message.trim()){ this.notify('හිස් template එකක් save කරන්න බෑ.'); return; }
+      const existing = this.templates.find(t => t.name.toLowerCase() === name.toLowerCase());
+      if(existing) existing.body = this.message;
+      else this.templates.push({id:this.uid(), name, body:this.message});
+      this.save(); this.notify('Template එක save වුණා ✅');
     },
     loadTemplate(){
       const t = this.templates.find(x => x.id === this.templateId);
       if(t) this.message = t.body;
     },
     deleteTemplate(){
+      if(!confirm('Template එක මකන්නද?')) return;
       this.templates = this.templates.filter(x => x.id !== this.templateId);
       this.templateId = ''; this.save();
     },
     addQuickReply(){
-      const q = prompt('Quick reply text:'); if(!q) return;
+      const q = (prompt('Quick reply text:') || '').trim(); if(!q) return;
+      if(this.quickReplies.includes(q)){ this.notify('ඒක දැනටමත් තියෙනවා.'); return; }
       this.quickReplies.push(q); this.save();
     },
     addReminder(){
       const c = this.previewContact();
       if(!this.reminderWhen || !c){ this.notify('Date/time එකක් දාන්න.'); return; }
+      if(isNaN(new Date(this.reminderWhen)) || new Date(this.reminderWhen) <= new Date()){
+        this.notify('Reminder එක අනාගත වෙලාවකට දාන්න.'); return; }
       this.reminders.push({id:this.uid(), contactId:c.id, contactName:c.name,
         when:new Date(this.reminderWhen).toISOString(), note:this.reminderNote || 'Follow up'});
       this.reminders.sort((a,b) => a.when.localeCompare(b.when));
@@ -602,19 +668,21 @@ function waApp(){
     },
 
     /* Demo queue */
-    waLink(c){ return 'https://wa.me/' + waCleanPhone(c.phone) + '?text=' + encodeURIComponent(this.personalized(c)); },
+    waLink(c){ return 'https://wa.me/' + waCleanPhone(c.phone) + '?text=' + encodeURIComponent(c.message || this.personalized(c)); },
     startQueue(){
       const list = this.recipients();
       if(!list.length){ this.notify('Recipients නැහැ (opt-out අය skip වෙනවා).'); return; }
       if(!this.message.trim()){ this.notify('මුලින් පණිවිඩය ලියන්න.'); return; }
       if(list.length > 1 && !confirm(list.length + ' දෙනෙකුට bulk queue එක පටන් ගන්නද?')) return;
       this.mode = 'demo';
-      this.queue = list.map(c => ({...c, state:''})); this.queueIndex = 0; this.view = 'queue';
+      // Snapshot the personalized text now, so editing Compose later can't change queued/logged messages.
+      this.queue = list.map(c => ({...c, state:'', message:this.personalized(c)}));
+      this.queueIndex = 0; this.view = 'queue';
     },
     queueMark(state){
       const c = this.queue[this.queueIndex]; if(!c) return;
       c.state = state;
-      this.log(c, 'demo', state, this.personalized(c), '');
+      this.log(c, 'demo', state, c.message || this.personalized(c), '');
       this.queueIndex++;
     },
 
@@ -635,22 +703,42 @@ function waApp(){
       this.unlocked = false; this.apiToken = '';
       sessionStorage.removeItem('wa_token'); this.notify('Locked. Token එක session එකෙන් මැකුවා 🔒');
     },
+    resetPin(){
+      if(!confirm('PIN එක reset කරන්නද? API token එකත් මැකෙනවා.')) return;
+      localStorage.removeItem('wa_pin_hash'); this.hasPin = false; this.unlocked = false;
+      this.apiToken = ''; sessionStorage.removeItem('wa_token'); this.pinError = '';
+      this.notify('PIN එක reset වුණා. අලුත් PIN එකක් හදන්න.');
+    },
+    apiReady(){
+      if(!this.unlocked) return false;
+      if(!/^\d+$/.test(this.phoneNumberId.trim())) return false;
+      return this.proxyUrl.trim() ? true : !!this.apiToken.trim(); // proxy keeps token server-side
+    },
     async apiSendOne(c){
       const body = {messaging_product:'whatsapp', recipient_type:'individual',
         to:waCleanPhone(c.phone), type:'text', text:{preview_url:false, body:this.personalized(c)}};
+      const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 30000) : null;
       let res;
-      if(this.proxyUrl.trim()){
-        res = await fetch(this.proxyUrl.trim(), {method:'POST',
-          headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({phoneNumberId:this.phoneNumberId.trim(), to:body.to, message:body.text.body})});
-      } else {
-        res = await fetch('https://graph.facebook.com/v21.0/' + encodeURIComponent(this.phoneNumberId.trim()) + '/messages', {
-          method:'POST',
-          headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + this.apiToken.trim()},
-          body:JSON.stringify(body)});
-      }
+      try {
+        if(this.proxyUrl.trim()){
+          res = await fetch(this.proxyUrl.trim(), {method:'POST', signal:ctrl?.signal,
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({phoneNumberId:this.phoneNumberId.trim(), to:body.to, message:body.text.body})});
+        } else {
+          res = await fetch('https://graph.facebook.com/v21.0/' + encodeURIComponent(this.phoneNumberId.trim()) + '/messages', {
+            method:'POST', signal:ctrl?.signal,
+            headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + this.apiToken.trim()},
+            body:JSON.stringify(body)});
+        }
+      } catch(e){
+        throw new Error(e && e.name === 'AbortError' ? 'Request timeout (30s)' : (e.message || 'Network error'));
+      } finally { if(timer) clearTimeout(timer); }
       const data = await res.json().catch(() => ({}));
-      if(!res.ok) throw new Error((data.error && data.error.message) || ('HTTP ' + res.status));
+      if(!res.ok){
+        const msg = (data.error && (data.error.message || data.error)) || data.message || ('HTTP ' + res.status);
+        throw new Error(String(msg));
+      }
       return data;
     },
     async sendApiBulk(){
@@ -658,15 +746,18 @@ function waApp(){
       const list = this.recipients();
       if(!this.message.trim()){ this.notify('මුලින් පණිවිඩය ලියන්න.'); return; }
       if(!list.length){ this.notify('Recipients නැහැ.'); return; }
-      if(!this.unlocked || !this.apiToken.trim() || !this.phoneNumberId.trim()){
+      if([...this.message].length > 4096){ this.notify('පණිවිඩය දිග වැඩියි (WhatsApp text limit 4096).'); return; }
+      if(!this.apiReady()){
         this.view = 'settings'; this.notify('මුලින් API settings unlock කරලා token + Phone number ID දාන්න 🔐'); return;
       }
       if(!confirm(list.length + ' දෙනෙකුට API එකෙන් යවන්නද? Opt-out අය skip වෙනවා.')) return;
       this.sending = true; this.apiResult = '';
       let ok = 0, fail = 0;
-      for(const c of list){
+      for(let i = 0; i < list.length; i++){
+        const c = list[i];
         try { await this.apiSendOne(c); ok++; this.log(c, 'api', 'sent', this.personalized(c), ''); }
         catch(e){ fail++; this.log(c, 'api', 'failed', this.personalized(c), e.message); }
+        if(i < list.length - 1) await new Promise(r => setTimeout(r, 250)); // gentle pacing
       }
       this.sending = false; this.apiOk = fail === 0;
       this.apiResult = 'API: ' + ok + ' sent, ' + fail + ' failed.' + (fail ? ' CORS නම් Settings වල proxy URL එකක් දාන්න.' : ' ✅');
@@ -674,7 +765,9 @@ function waApp(){
     async testApi(){
       const c = this.previewContact();
       if(!c){ this.notify('Contact එකක් නැහැ.'); return; }
-      if(!this.apiToken.trim() || !this.phoneNumberId.trim()){ this.apiOk = false; this.apiResult = 'Token එකයි Phone number ID එකයි දාන්න.'; return; }
+      if(c.optOut){ this.apiOk = false; this.apiResult = 'මේ contact එක opt-out — test එක යවන්නේ නැහැ.'; return; }
+      if(!this.message.trim()){ this.apiOk = false; this.apiResult = 'මුලින් පණිවිඩය ලියන්න.'; return; }
+      if(!this.apiReady()){ this.apiOk = false; this.apiResult = 'Token එකයි (proxy නම් ඕනේ නෑ) Phone number ID එකයි දාන්න.'; return; }
       this.sending = true; this.apiResult = '';
       try {
         await this.apiSendOne(c);
@@ -697,7 +790,7 @@ function waApp(){
       const q = this.historySearch.trim().toLowerCase();
       return this.history.filter(h =>
         (!this.historyFilter || h.status === this.historyFilter) &&
-        (!q || [h.contactName, h.phone, h.message].join(' ').toLowerCase().includes(q)));
+        (!q || [h.contactName, h.phone, h.message, h.mode, h.status, h.detail].join(' ').toLowerCase().includes(q)));
     },
     exportHistoryCSV(){
       const lines = ['time,contact,phone,mode,status,message,detail'].concat(this.filteredHistory().map(h =>
@@ -711,7 +804,7 @@ function waApp(){
     },
     successRate(){
       const done = this.history.filter(h => h.status === 'sent' || h.status === 'failed');
-      return done.length ? Math.round(100 * done.filter(h => h.status === 'sent').length / done.length) : 100;
+      return done.length ? Math.round(100 * done.filter(h => h.status === 'sent').length / done.length) : 0;
     }
   };
 }
