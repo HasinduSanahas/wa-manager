@@ -920,8 +920,10 @@ function waApp(){
       return this.proxyUrl.trim() ? true : !!this.apiToken.trim(); // proxy keeps token server-side
     },
     async apiSendOne(c){
+      const to = waCleanPhone(c.phone);
+      if(!waValidPhone(to)) throw new Error('Invalid phone number: ' + (c.phone || ''));
       const body = {messaging_product:'whatsapp', recipient_type:'individual',
-        to:waCleanPhone(c.phone), type:'text', text:{preview_url:false, body:this.personalized(c)}};
+        to, type:'text', text:{preview_url:false, body:this.personalized(c)}};
       const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
       const timer = ctrl ? setTimeout(() => ctrl.abort(), 30000) : null;
       let res;
@@ -937,52 +939,82 @@ function waApp(){
             body:JSON.stringify(body)});
         }
       } catch(e){
-        throw new Error(e && e.name === 'AbortError' ? 'Request timeout (30s)' : (e.message || 'Network error'));
+        if(e && e.name === 'AbortError') throw new Error('Request timeout (30s)');
+        // fetch() rejects with TypeError on network/CORS failure before Meta is reached.
+        throw new Error('Network/CORS error: ' + ((e && e.message) || 'request failed'));
       } finally { if(timer) clearTimeout(timer); }
       const data = await res.json().catch(() => ({}));
       if(!res.ok){
-        const msg = (data.error && (data.error.message || data.error)) || data.message || ('HTTP ' + res.status);
-        throw new Error(String(msg));
+        const err = data.error || {};
+        const msg = err.message || data.message || ('HTTP ' + res.status);
+        throw new Error(String(err.code ? '(' + err.code + ') ' + msg : msg));
       }
+      // A 200 without a Meta message ID is not proof of sending (e.g. a proxy
+      // or captive page returning OK) — never report that as success.
+      if(!this.proxyUrl.trim() && !(data.messages && data.messages[0] && data.messages[0].id))
+        throw new Error('API response එකේ message ID එකක් නෑ — message එක ගියා කියලා confirm කරන්න බෑ.');
       return data;
     },
     async sendApiBulk(){
+      if(this.sending) return;
+      // Clear any previous result FIRST. Previously the old success banner
+      // stayed on screen when this returned early (e.g. the confirm dialog
+      // was cancelled/suppressed), looking like a fresh successful send
+      // even though no API call was made and nothing was logged.
+      this.apiResult = ''; this.apiOk = false;
       if(this.mode !== 'api'){ this.mode = 'api'; }
-      const list = this.recipients();
+      const raw = this.selectedIds.length
+        ? this.contacts.filter(c => this.selectedIds.includes(c.id))
+        : [this.previewContact()].filter(Boolean);
+      const skipped = raw.filter(c => c.optOut).length;
+      const list = raw.filter(c => !c.optOut);
       if(!this.message.trim()){ this.notify('මුලින් පණිවිඩය ලියන්න.'); return; }
       if(!list.length){ this.notify('Recipients නැහැ.'); return; }
       if([...this.message].length > 4096){ this.notify('පණිවිඩය දිග වැඩියි (WhatsApp text limit 4096).'); return; }
       if(!this.apiReady()){
         this.view = 'settings'; this.notify('මුලින් API settings unlock කරලා token + Phone number ID දාන්න 🔐'); return;
       }
-      if(!confirm(list.length + ' දෙනෙකුට API එකෙන් යවන්නද? Opt-out අය skip වෙනවා.')) return;
-      this.sending = true; this.apiResult = '';
-      let ok = 0, fail = 0;
-      for(let i = 0; i < list.length; i++){
-        const c = list[i];
-        try { await this.apiSendOne(c); ok++; this.log(c, 'api', 'sent', this.personalized(c), ''); }
-        catch(e){ fail++; this.log(c, 'api', 'failed', this.personalized(c), e.message); }
-        if(i < list.length - 1) await new Promise(r => setTimeout(r, 250)); // gentle pacing
+      // Native confirm() can be suppressed/auto-cancelled by some browsers
+      // and automation, silently aborting the send. Only ask for bulk sends.
+      if(list.length > 1 && !confirm(list.length + ' දෙනෙකුට API එකෙන් යවන්නද? Opt-out අය skip වෙනවා.')){
+        this.apiResult = 'Send එක cancel කළා — message එකක් ගියේ නෑ.'; return;
       }
-      this.sending = false; this.apiOk = fail === 0;
-      this.apiResult = 'API: ' + ok + ' sent, ' + fail + ' failed.' + (fail ? ' CORS නම් Settings වල proxy URL එකක් දාන්න.' : ' ✅');
+      this.sending = true;
+      let ok = 0, fail = 0;
+      try {
+        for(let i = 0; i < list.length; i++){
+          const c = list[i];
+          try {
+            const data = await this.apiSendOne(c);
+            ok++;
+            const mid = data && data.messages && data.messages[0] && data.messages[0].id;
+            this.log(c, 'api', 'sent', this.personalized(c), mid ? 'Message ID: ' + mid : '');
+          } catch(e){ fail++; this.log(c, 'api', 'failed', this.personalized(c), e.message); }
+          if(i < list.length - 1) await new Promise(r => setTimeout(r, 250)); // gentle pacing
+        }
+      } finally { this.sending = false; }
+      this.apiOk = fail === 0 && ok > 0;
+      this.apiResult = (this.apiOk ? '✅ ' : '❌ ') + 'Sent ' + ok + ' message(s) via API. Failed: ' + fail +
+        '. Skipped: ' + skipped + '.' + (fail ? ' History එකේ error එක බලන්න. CORS නම් Settings වල proxy URL එකක් දාන්න.' : '');
     },
     async testApi(){
+      if(this.sending) return;
+      this.apiResult = ''; this.apiOk = false;
       const c = this.previewContact();
       if(!c){ this.notify('Contact එකක් නැහැ.'); return; }
       if(c.optOut){ this.apiOk = false; this.apiResult = 'මේ contact එක opt-out — test එක යවන්නේ නැහැ.'; return; }
       if(!this.message.trim()){ this.apiOk = false; this.apiResult = 'මුලින් පණිවිඩය ලියන්න.'; return; }
       if(!this.apiReady()){ this.apiOk = false; this.apiResult = 'Token එකයි (proxy නම් ඕනේ නෑ) Phone number ID එකයි දාන්න.'; return; }
-      this.sending = true; this.apiResult = '';
+      this.sending = true;
       try {
-        await this.apiSendOne(c);
-        this.log(c, 'api', 'sent', this.personalized(c), '');
+        const data = await this.apiSendOne(c);
+        const mid = data && data.messages && data.messages[0] && data.messages[0].id;
+        this.log(c, 'api', 'sent', this.personalized(c), mid ? 'Message ID: ' + mid : '');
         this.apiOk = true; this.apiResult = '✅ Test message එක ' + c.name + ' ට ගියා!';
       } catch(e){
         this.log(c, 'api', 'failed', this.personalized(c), e.message);
         this.apiOk = false; this.apiResult = '❌ ' + e.message + ' (CORS නම් proxy URL එකක් දාන්න.)';
-      }
-      this.sending = false;
+      } finally { this.sending = false; }
     },
 
     /* History + stats */
