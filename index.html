@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WA Manager — WhatsApp Message Manager</title>
+<meta name="description" content="Manage contacts and send WhatsApp messages from one place. Demo mode works for anyone, no login.">
+<script src="https://cdn.tailwindcss.com"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body{font-family:Inter,"Noto Sans Sinhala",system-ui,sans-serif}
+  .si{font-family:"Noto Sans Sinhala",Inter,sans-serif}
+  [x-cloak]{display:none!important}
+  .wa-bg{background:#0b141a;background-image:radial-gradient(#1f2c34 1px,transparent 1px);background-size:18px 18px}
+  .bubble{background:#005c4b;color:#e7ffdb;border-radius:10px 10px 2px 10px;white-space:pre-wrap;word-break:break-word}
+  .scrollthin::-webkit-scrollbar{width:6px;height:6px}.scrollthin::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:99px}
+  input,select,textarea{outline:none} input:focus,select:focus,textarea:focus{border-color:#25d366!important;box-shadow:0 0 0 3px rgba(37,211,102,.18)}
+</style>
+</head>
+<body class="bg-slate-100 text-slate-800" x-data="waApp()" x-init="init()" x-cloak>
+
+<div class="min-h-screen flex flex-col md:flex-row">
+  <!-- Sidebar -->
+  <aside class="md:w-64 shrink-0 bg-[#0b141a] text-white md:min-h-screen">
+    <div class="p-4 flex items-center gap-3">
+      <div class="w-11 h-11 rounded-2xl bg-[#25d366] grid place-items-center text-2xl font-black text-[#0b141a]">W</div>
+      <div><div class="font-extrabold leading-tight">WA Manager</div><div class="text-xs text-emerald-300 si">WhatsApp පණිවිඩ කළමනාකරු</div></div>
+    </div>
+    <nav class="px-3 pb-4 flex md:flex-col gap-1 overflow-x-auto scrollthin text-sm">
+      <template x-for="item in nav" :key="item.id">
+        <button @click="view=item.id" :class="view===item.id?'bg-[#25d366] text-[#0b141a] font-bold':'text-slate-200 hover:bg-white/10'"
+          class="whitespace-nowrap text-left px-3 py-2.5 rounded-xl flex items-center gap-2">
+          <span x-text="item.icon"></span><span x-text="item.label"></span>
+          <span class="si text-[11px] opacity-70" x-text="item.si"></span>
+        </button>
+      </template>
+    </nav>
+    <div class="hidden md:block px-4 pb-5 text-xs text-slate-400 leading-relaxed">
+      <p class="si">Demo mode එක login නැතුව ඕනෑම කෙනෙකුට වැඩ කරයි.</p>
+      <p class="mt-2">🔒 API token එක code එකේවත් localStorage එකේවත් save වෙන්නේ නැහැ.</p>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="flex-1 min-w-0">
+    <header class="sticky top-0 z-20 bg-white/90 backdrop-blur border-b px-4 py-3 flex flex-wrap items-center gap-3">
+      <div class="mr-auto">
+        <h1 class="font-extrabold text-lg leading-tight" x-text="currentTitle()"></h1>
+        <p class="text-xs text-slate-500 si" x-text="currentSub()"></p>
+      </div>
+      <label class="text-xs font-bold">Mode
+        <select x-model="mode" class="ml-1 border rounded-lg px-2 py-1.5 text-sm font-semibold">
+          <option value="demo">Demo (wa.me)</option>
+          <option value="api">API (Cloud API)</option>
+        </select>
+      </label>
+      <span :class="mode==='demo'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'" class="text-xs font-bold px-2.5 py-1.5 rounded-full"
+        x-text="mode==='demo'?'● Demo — login නැහැ':'● API — token ඕනේ'"></span>
+    </header>
+
+    <div x-show="toast" x-transition class="mx-4 mt-4 bg-[#0b141a] text-white rounded-xl px-4 py-3 text-sm flex justify-between gap-3">
+      <span x-text="toast"></span><button @click="toast=''" class="font-bold">✕</button>
+    </div>
+
+    <!-- DASHBOARD -->
+    <section x-show="view==='dashboard'" class="p-4 space-y-4">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-4 shadow-sm"><div class="text-3xl font-black" x-text="contacts.length"></div><div class="text-xs text-slate-500 font-bold mt-1">CONTACTS · <span class="si">සම්බන්ධතා</span></div></div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm"><div class="text-3xl font-black text-emerald-600" x-text="sentToday()"></div><div class="text-xs text-slate-500 font-bold mt-1">SENT TODAY · <span class="si">අද යැව්වා</span></div></div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm"><div class="text-3xl font-black text-teal-600" x-text="successRate()+'%'"></div><div class="text-xs text-slate-500 font-bold mt-1">SUCCESS RATE · <span class="si">සාර්ථකත්වය</span></div></div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm"><div class="text-3xl font-black text-rose-500" x-text="contacts.filter(c=>c.optOut).length"></div><div class="text-xs text-slate-500 font-bold mt-1">OPTED OUT · <span class="si">එපා කී අය</span></div></div>
+      </div>
+
+      <div class="grid lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl p-5 shadow-sm">
+          <h2 class="font-extrabold">🚀 Quick start · <span class="si">ඉක්මනින් පටන් ගන්න</span></h2>
+          <ol class="mt-3 space-y-2 text-sm list-decimal list-inside text-slate-600">
+            <li><span class="si">Contacts වලින් අය එකතු කරන්න / CSV import කරන්න.</span></li>
+            <li><span class="si">Compose වලින් {{name}} දාලා පණිවිඩය ලියන්න, preview බලන්න.</span></li>
+            <li><span class="si">Demo mode: wa.me link එකෙන් WhatsApp open වෙයි. API mode: test number එකෙන් කෙලින්ම යවයි.</span></li>
+          </ol>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <button @click="view='compose'" class="bg-[#25d366] font-bold px-4 py-2.5 rounded-xl">✍️ Compose</button>
+            <button @click="view='contacts'" class="border font-bold px-4 py-2.5 rounded-xl">👥 Contacts</button>
+            <button @click="seedDemo(true)" class="border font-bold px-4 py-2.5 rounded-xl si">Demo data දාන්න</button>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-sm">
+          <h2 class="font-extrabold">⏰ Upcoming reminders · <span class="si">මතක් කිරීම්</span></h2>
+          <template x-if="!reminders.length"><p class="text-sm text-slate-500 mt-3 si">තවම reminders නැහැ. Compose පිටුවෙන් එකතු කරන්න.</p></template>
+          <ul class="mt-3 space-y-2 text-sm">
+            <template x-for="r in reminders.slice(0,5)" :key="r.id">
+              <li class="flex justify-between gap-2 border rounded-xl px-3 py-2"><span><b x-text="r.contactName"></b> — <span x-text="r.note"></span></span><span class="text-slate-500 whitespace-nowrap" x-text="fmtTime(r.when)"></span></li>
+            </template>
+          </ul>
+          <h2 class="font-extrabold mt-5">🕘 Recent activity</h2>
+          <template x-if="!history.length"><p class="text-sm text-slate-500 mt-2 si">තවම පණිවිඩ යවලා නැහැ.</p></template>
+          <ul class="mt-2 space-y-1.5 text-sm">
+            <template x-for="h in history.slice(0,5)" :key="h.id">
+              <li class="flex justify-between gap-2"><span><b x-text="h.contactName"></b> <span class="text-slate-400" x-text="'('+h.mode+')'"></span></span>
+              <span :class="h.status==='sent'?'text-emerald-600':'text-rose-500'" class="font-bold" x-text="h.status"></span></li>
+            </template>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACTS -->
+    <section x-show="view==='contacts'" class="p-4 space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm">
+        <div class="flex flex-wrap gap-2 items-center">
+          <input x-model="search" placeholder="🔎 Search name / phone / tag…" class="border rounded-xl px-3 py-2.5 flex-1 min-w-[180px]">
+          <select x-model="tagFilter" class="border rounded-xl px-3 py-2.5">
+            <option value="">All tags</option>
+            <template x-for="t in allTags()" :key="t"><option :value="t" x-text="t"></option></template>
+          </select>
+          <button @click="openContactForm()" class="bg-[#25d366] font-bold px-4 py-2.5 rounded-xl">+ Add contact</button>
+          <label class="border font-bold px-4 py-2.5 rounded-xl cursor-pointer">⬆ CSV import
+            <input type="file" accept=".csv,text/csv" class="hidden" @change="importCSV($event)">
+          </label>
+          <button @click="exportContactsCSV()" class="border font-bold px-4 py-2.5 rounded-xl">⬇ CSV export</button>
+        </div>
+        <p class="text-xs text-slate-500 mt-2 si">CSV format: name,phone,tags,note — tags වෙන් කරන්න ; වලින්. Demo contacts කියන්නේ test numbers විතරයි, ඇත්ත customer numbers දාන්න එපා demo එකේ.</p>
+        <div class="mt-3 flex flex-wrap gap-2 text-sm">
+          <button @click="selectFiltered()" class="bg-slate-900 text-white font-bold px-3 py-2 rounded-lg">Select filtered (<span x-text="filteredContacts().length"></span>)</button>
+          <button @click="selectedIds=[];save()" class="border font-bold px-3 py-2 rounded-lg">Clear selection</button>
+          <span class="py-2 text-slate-500"><b x-text="selectedIds.length"></b> selected · <span class="si">තෝරලා තියෙනවා</span></span>
+        </div>
+      </div>
+
+      <form x-show="showContactForm" @submit.prevent="saveContact()" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 grid sm:grid-cols-2 gap-3">
+        <input x-model="form.name" required placeholder="Name · නම" class="border rounded-xl px-3 py-2.5 bg-white">
+        <input x-model="form.phone" required placeholder="Phone e.g. 94771234567" class="border rounded-xl px-3 py-2.5 bg-white">
+        <input x-model="form.tags" placeholder="Tags (comma) e.g. vip, class-2027" class="border rounded-xl px-3 py-2.5 bg-white">
+        <input x-model="form.note" placeholder="Note · සටහන" class="border rounded-xl px-3 py-2.5 bg-white">
+        <label class="text-sm flex items-center gap-2"><input type="checkbox" x-model="form.optOut" class="w-4 h-4"> <span class="si">Opt-out (පණිවිඩ එපා කියලා තියෙනවා)</span></label>
+        <div class="flex gap-2 sm:justify-end">
+          <button type="button" @click="showContactForm=false" class="border bg-white font-bold px-4 py-2.5 rounded-xl">Cancel</button>
+          <button class="bg-[#25d366] font-bold px-4 py-2.5 rounded-xl" x-text="form.id?'Save changes':'Add contact'"></button>
+        </div>
+      </form>
+
+      <div class="bg-white rounded-2xl shadow-sm overflow-x-auto">
+        <table class="w-full text-sm min-w-[640px]">
+          <thead class="bg-slate-50 text-left text-xs text-slate-500"><tr>
+            <th class="p-3"></th><th class="p-3">Name</th><th class="p-3">Phone</th><th class="p-3">Tags</th><th class="p-3">Note</th><th class="p-3 text-right">Actions</th>
+          </tr></thead>
+          <tbody>
+            <template x-for="c in filteredContacts()" :key="c.id">
+              <tr class="border-t hover:bg-emerald-50/50">
+                <td class="p-3"><input type="checkbox" class="w-4 h-4" :checked="selectedIds.includes(c.id)" @change="toggleSelect(c.id)"></td>
+                <td class="p-3 font-bold"><span x-text="c.name"></span>
+                  <span x-show="c.optOut" class="ml-1 text-[11px] bg-rose-100 text-rose-700 font-bold px-1.5 py-0.5 rounded">OPT-OUT</span>
+                  <span x-show="c.demo" class="ml-1 text-[11px] bg-sky-100 text-sky-700 font-bold px-1.5 py-0.5 rounded">DEMO</span></td>
+                <td class="p-3" x-text="c.phone"></td>
+                <td class="p-3"><template x-for="t in c.tags" :key="t"><span class="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-2 py-0.5 rounded-full mr-1" x-text="t"></span></template></td>
+                <td class="p-3 text-slate-500" x-text="c.note"></td>
+                <td class="p-3 text-right whitespace-nowrap">
+                  <button @click="previewContactId=c.id;view='compose'" class="font-bold text-emerald-700 px-2">Message</button>
+                  <button @click="openContactForm(c)" class="font-bold text-slate-600 px-2">Edit</button>
+                  <button @click="deleteContact(c)" class="font-bold text-rose-600 px-2">Delete</button>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+        <p x-show="!filteredContacts().length" class="p-5 text-sm text-slate-500 si">Contacts නැහැ. Add කරන්න හරි CSV import කරන්න හරි.</p>
+      </div>
+    </section>
+
+    <!-- COMPOSE -->
+    <section x-show="view==='compose'" class="p-4 grid lg:grid-cols-5 gap-4 items-start">
+      <div class="lg:col-span-3 space-y-4">
+        <div class="bg-white rounded-2xl p-5 shadow-sm space-y-3">
+          <div class="flex flex-wrap gap-2 items-center">
+            <h2 class="font-extrabold mr-auto">✍️ Compose · <span class="si">පණිවිඩය ලියන්න</span></h2>
+            <select x-model="templateId" @change="loadTemplate()" class="border rounded-lg px-2 py-2 text-sm">
+              <option value="">Load template…</option>
+              <template x-for="t in templates" :key="t.id"><option :value="t.id" x-text="t.name"></option></template>
+            </select>
+            <button @click="saveTemplate()" class="border font-bold px-3 py-2 rounded-lg text-sm">Save template</button>
+            <button x-show="templateId" @click="deleteTemplate()" class="border font-bold px-3 py-2 rounded-lg text-sm text-rose-600">Delete</button>
+          </div>
+          <textarea x-model="message" rows="7" class="w-full border rounded-2xl p-3 si" placeholder="ආයුබෝවන් {{name}}! …"></textarea>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="text-slate-500 font-bold py-1.5">Insert:</span>
+            <template x-for="v in ['{{name}}','{{phone}}','{{tag}}','{{note}}']" :key="v">
+              <button @click="message+=v" class="bg-slate-100 hover:bg-emerald-100 font-mono font-bold px-2.5 py-1.5 rounded-lg" x-text="v"></button>
+            </template>
+            <span class="ml-auto text-slate-500 py-1.5"><b x-text="message.length"></b> characters</span>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-slate-500 mb-1.5">⚡ Quick replies · <span class="si">ඉක්මන් පිළිතුරු</span></div>
+            <div class="flex flex-wrap gap-2">
+              <template x-for="q in quickReplies" :key="q">
+                <button @click="message=q" class="border hover:border-emerald-400 text-sm px-3 py-1.5 rounded-full si" x-text="q"></button>
+              </template>
+              <button @click="addQuickReply()" class="text-sm font-bold text-emerald-700 px-2">+ Add</button>
+            </div>
+          </div>
+          <label class="block text-sm font-bold">Preview for
+            <select x-model="previewContactId" class="ml-2 border rounded-lg px-2 py-2 font-semibold">
+              <template x-for="c in contacts" :key="c.id"><option :value="c.id" x-text="c.name+' ('+c.phone+')'"></option></template>
+            </select>
+          </label>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm">
+          <h2 class="font-extrabold">📤 Send · <span class="si">යවන්න</span></h2>
+          <p class="text-sm text-slate-500 mt-1">
+            Recipients: <b x-text="recipients().length"></b>
+            <span x-show="selectedIds.length" class="si">(තෝරපු අය)</span>
+            <span x-show="!selectedIds.length" class="si">(තෝරලා නැත්නම් preview contact විතරයි)</span>
+            · Opt-out අය automatically skip වෙනවා.
+          </p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <button @click="startQueue()" class="bg-[#25d366] font-bold px-4 py-3 rounded-xl">▶ Start bulk queue (Demo)</button>
+            <button @click="sendApiBulk()" :disabled="sending" class="bg-slate-900 text-white font-bold px-4 py-3 rounded-xl disabled:opacity-50">
+              <span x-show="!sending">🚀 Send via API</span><span x-show="sending">Sending…</span>
+            </button>
+            <button @click="view='contacts'" class="border font-bold px-4 py-3 rounded-xl">Choose recipients</button>
+          </div>
+          <p x-show="apiResult" class="mt-3 text-sm rounded-xl px-3 py-2" :class="apiOk?'bg-emerald-50 text-emerald-800':'bg-rose-50 text-rose-700'" x-text="apiResult"></p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm">
+          <h2 class="font-extrabold">⏰ Scheduled reminder · <span class="si">මතක් කිරීමක් දාන්න</span></h2>
+          <div class="grid sm:grid-cols-3 gap-2 mt-3">
+            <input type="datetime-local" x-model="reminderWhen" class="border rounded-xl px-3 py-2.5">
+            <input x-model="reminderNote" placeholder="Note · සටහන" class="border rounded-xl px-3 py-2.5 si">
+            <button @click="addReminder()" class="bg-teal-600 text-white font-bold rounded-xl py-2.5">Add reminder</button>
+          </div>
+          <ul class="mt-3 space-y-2 text-sm">
+            <template x-for="r in reminders" :key="r.id">
+              <li class="flex justify-between gap-2 border rounded-xl px-3 py-2">
+                <span><b x-text="r.contactName"></b> — <span x-text="r.note"></span> <span class="text-slate-400" x-text="fmtTime(r.when)"></span></span>
+                <button @click="reminders=reminders.filter(x=>x.id!==r.id);save()" class="text-rose-600 font-bold">✕</button>
+              </li>
+            </template>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Phone preview -->
+      <div class="lg:col-span-2 lg:sticky lg:top-20">
+        <div class="mx-auto w-[300px] max-w-full rounded-[2rem] border-[10px] border-slate-900 overflow-hidden shadow-xl">
+          <div class="bg-[#1f2c34] text-white px-4 py-3 flex items-center gap-3">
+            <div class="w-9 h-9 rounded-full bg-[#25d366] grid place-items-center font-black text-[#0b141a]" x-text="(previewContact()?.name||'?').charAt(0)"></div>
+            <div class="min-w-0"><div class="font-bold text-sm truncate" x-text="previewContact()?.name||'—'"></div>
+            <div class="text-[11px] text-emerald-300">online</div></div>
+          </div>
+          <div class="wa-bg min-h-[340px] p-3">
+            <div class="bubble ml-auto max-w-[85%] px-3 py-2 text-sm shadow">
+              <span class="si" x-text="personalized(previewContact()) || '…'"></span>
+              <div class="text-right text-[10px] text-emerald-200 mt-1"><span x-text="nowTime()"></span> ✓✓</div>
+            </div>
+          </div>
+          <div class="bg-[#1f2c34] px-3 py-2.5 flex gap-2 items-center">
+            <div class="flex-1 bg-[#2a3942] text-slate-300 text-sm rounded-full px-3 py-2 si">පණිවිඩයක් ලියන්න…</div>
+            <div class="w-10 h-10 rounded-full bg-[#25d366] grid place-items-center font-black text-[#0b141a]">➤</div>
+          </div>
+        </div>
+        <p class="text-center text-xs text-slate-500 mt-2 si">Live preview — {{name}} වගේ variables ඒ ඒ කෙනාට ගැලපෙන්න මාරු වෙනවා.</p>
+      </div>
+    </section>
+
+    <!-- QUEUE -->
+    <section x-show="view==='queue'" class="p-4 space-y-4">
+      <div class="bg-white rounded-2xl p-5 shadow-sm">
+        <h2 class="font-extrabold">📬 Bulk queue · <span class="si">එකින් එක යවන්න (Demo mode)</span></h2>
+        <p class="text-sm text-slate-500 mt-1 si">WhatsApp එකේ Send ඔබලා ආපහු ඇවිත් "Mark sent &amp; next" ඔබන්න. Opt-out අය queue එකට එන්නේ නැහැ.</p>
+        <template x-if="!queue.length">
+          <div class="mt-4"><p class="text-sm si">Queue එක හිස්. Compose එකෙන් පටන් ගන්න.</p>
+          <button @click="view='compose'" class="mt-3 bg-[#25d366] font-bold px-4 py-2.5 rounded-xl">Go to Compose</button></div>
+        </template>
+        <template x-if="queue.length && queueIndex<queue.length">
+          <div class="mt-4 border-2 border-emerald-300 rounded-2xl p-4">
+            <div class="text-xs font-bold text-slate-500">NOW · <span x-text="queueIndex+1"></span>/<span x-text="queue.length"></span></div>
+            <div class="text-xl font-black mt-1" x-text="queue[queueIndex].name"></div>
+            <div class="text-sm text-slate-500" x-text="queue[queueIndex].phone"></div>
+            <p class="mt-3 bg-emerald-50 rounded-xl p-3 text-sm si" x-text="personalized(queue[queueIndex])"></p>
+            <div class="mt-4 flex flex-wrap gap-2">
+              <a :href="waLink(queue[queueIndex])" target="_blank" rel="noopener" class="bg-[#25d366] font-bold px-4 py-3 rounded-xl">💬 Open WhatsApp</a>
+              <button @click="queueMark('sent')" class="bg-slate-900 text-white font-bold px-4 py-3 rounded-xl">✓ Mark sent &amp; next</button>
+              <button @click="queueMark('skipped')" class="border font-bold px-4 py-3 rounded-xl">Skip</button>
+            </div>
+          </div>
+        </template>
+        <template x-if="queue.length && queueIndex>=queue.length">
+          <p class="mt-4 font-bold text-emerald-700 si">🎉 Queue එක ඉවරයි! History එක බලන්න.</p>
+        </template>
+        <ul class="mt-4 space-y-1.5 text-sm">
+          <template x-for="(q,i) in queue" :key="q.id">
+            <li class="flex justify-between border rounded-xl px-3 py-2" :class="i===queueIndex?'border-emerald-400 bg-emerald-50':''">
+              <span><b x-text="q.name"></b> <span class="text-slate-400" x-text="q.phone"></span></span>
+              <span class="font-bold" :class="q.state==='sent'?'text-emerald-600':q.state==='skipped'?'text-amber-600':'text-slate-400'" x-text="q.state||'waiting'"></span>
+            </li>
+          </template>
+        </ul>
+        <button x-show="queue.length" @click="queue=[];queueIndex=0" class="mt-3 border font-bold px-4 py-2.5 rounded-xl text-rose-600">Clear queue</button>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section x-show="view==='history'" class="p-4 space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm flex flex-wrap gap-2 items-center">
+        <input x-model="historySearch" placeholder="🔎 Search history…" class="border rounded-xl px-3 py-2.5 flex-1 min-w-[170px]">
+        <select x-model="historyFilter" class="border rounded-xl px-3 py-2.5">
+          <option value="">All statuses</option><option value="sent">sent</option><option value="failed">failed</option><option value="skipped">skipped</option>
+        </select>
+        <button @click="exportHistoryCSV()" class="border font-bold px-4 py-2.5 rounded-xl">⬇ Export CSV</button>
+        <button @click="clearHistory()" class="border font-bold px-4 py-2.5 rounded-xl text-rose-600">Clear history</button>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm overflow-x-auto">
+        <table class="w-full text-sm min-w-[680px]">
+          <thead class="bg-slate-50 text-left text-xs text-slate-500"><tr><th class="p-3">Time</th><th class="p-3">Contact</th><th class="p-3">Mode</th><th class="p-3">Status</th><th class="p-3">Message</th></tr></thead>
+          <tbody>
+            <template x-for="h in filteredHistory()" :key="h.id">
+              <tr class="border-t"><td class="p-3 whitespace-nowrap text-slate-500" x-text="fmtTime(h.time)"></td>
+              <td class="p-3 font-bold"><span x-text="h.contactName"></span><div class="font-normal text-xs text-slate-400" x-text="h.phone"></div></td>
+              <td class="p-3" x-text="h.mode"></td>
+              <td class="p-3"><span class="font-bold px-2 py-0.5 rounded-full text-xs" :class="h.status==='sent'?'bg-emerald-100 text-emerald-800':h.status==='skipped'?'bg-amber-100 text-amber-800':'bg-rose-100 text-rose-700'" x-text="h.status"></span>
+                <div x-show="h.detail" class="text-xs text-rose-500 mt-1" x-text="h.detail"></div></td>
+              <td class="p-3 text-slate-600 si" x-text="h.message"></td></tr>
+            </template>
+          </tbody>
+        </table>
+        <p x-show="!filteredHistory().length" class="p-5 text-sm text-slate-500 si">History එකේ මුකුත් නැහැ.</p>
+      </div>
+    </section>
+
+    <!-- SETTINGS / API -->
+    <section x-show="view==='settings'" class="p-4 space-y-4 max-w-3xl">
+      <div class="bg-amber-50 border border-amber-300 rounded-2xl p-4 text-sm">
+        <b>⚠️ Security · <span class="si">ආරක්ෂාව</span></b>
+        <ul class="list-disc list-inside mt-2 space-y-1 text-slate-700">
+          <li class="si">API token එක code එකේවත්, GitHub repo එකේවත්, localStorage එකේවත් <b>කවදාවත්</b> දාන්න එපා.</li>
+          <li class="si">මෙතන token එක තියෙන්නේ sessionStorage එකේ විතරයි — tab එක වැහුවම මැකෙනවා.</li>
+          <li class="si">Demo එකේ ඇත්ත customer numbers පාවිච්චි කරන්න එපා. Test numbers විතරයි.</li>
+          <li>Vercel නම්: token එක Environment Variable එකක දාලා server function එකකින් යවන්න, API mode එක password එකෙන් protect කරන්න.</li>
+        </ul>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 shadow-sm">
+        <h2 class="font-extrabold">🔐 API settings <span class="text-slate-400 font-semibold text-sm">(password protected)</span></h2>
+        <template x-if="!unlocked">
+          <div class="mt-4 space-y-3">
+            <p class="text-sm text-slate-500 si" x-text="hasPin?'PIN එක ගහලා unlock කරන්න.':'මුලින්ම PIN එකක් හදන්න (අංක 4+). මේකෙන් API settings protect වෙනවා.'"></p>
+            <div class="flex gap-2">
+              <input type="password" x-model="pinInput" placeholder="PIN" class="border rounded-xl px-3 py-2.5 flex-1" @keydown.enter="unlock()">
+              <button @click="unlock()" class="bg-slate-900 text-white font-bold px-4 py-2.5 rounded-xl" x-text="hasPin?'Unlock':'Set PIN & unlock'"></button>
+            </div>
+            <p x-show="pinError" class="text-sm text-rose-600 font-bold" x-text="pinError"></p>
+          </div>
+        </template>
+        <template x-if="unlocked">
+          <div class="mt-4 space-y-3">
+            <label class="block text-sm font-bold">WhatsApp Cloud API token
+              <input type="password" x-model="apiToken" @input="saveSession()" placeholder="EAAG… (session එකේ විතරයි)" class="mt-1 w-full border rounded-xl px-3 py-2.5 font-normal"></label>
+            <label class="block text-sm font-bold">Phone number ID
+              <input x-model="phoneNumberId" @input="saveSession()" placeholder="e.g. 123456789012345" class="mt-1 w-full border rounded-xl px-3 py-2.5 font-normal"></label>
+            <label class="block text-sm font-bold">Proxy URL <span class="text-slate-400 font-semibold">(optional — CORS අවුලක් ආවොත්)</span>
+              <input x-model="proxyUrl" @input="saveSession()" placeholder="https://your-proxy.example/send" class="mt-1 w-full border rounded-xl px-3 py-2.5 font-normal"></label>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              Browser එකෙන් කෙලින්ම <code>graph.facebook.com</code> එකට යවනකොට සමහර වෙලාවට <b>CORS</b> නිසා block වෙන්න පුළුවන්.
+              එහෙම වුණොත් උඩ proxy URL එකක් දාන්න (උදා: Vercel serverless function එකක්) — app එක එතකොට
+              <code>{phoneNumberId, to, message}</code> JSON එක proxy එකට යවනවා, token එක server එකේ env එකේ තියාගන්න.
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button @click="testApi()" :disabled="sending" class="bg-[#25d366] font-bold px-4 py-2.5 rounded-xl disabled:opacity-50">Send test to preview contact</button>
+              <button @click="lock()" class="border font-bold px-4 py-2.5 rounded-xl">🔒 Lock &amp; clear token</button>
+            </div>
+            <p x-show="apiResult" class="text-sm rounded-xl px-3 py-2" :class="apiOk?'bg-emerald-50 text-emerald-800':'bg-rose-50 text-rose-700'" x-text="apiResult"></p>
+          </div>
+        </template>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 shadow-sm text-sm space-y-2">
+        <h2 class="font-extrabold">🧪 Cloud API test number එක ගන්නේ කොහොමද?</h2>
+        <ol class="list-decimal list-inside space-y-1.5 text-slate-600">
+          <li>developers.facebook.com → My Apps → Create App → <b>WhatsApp</b> product එක add කරන්න.</li>
+          <li>WhatsApp → API Setup එකේ <b>test number</b> එකයි, <b>Phone number ID</b> එකයි, temporary <b>access token</b> එකයි තියෙනවා.</li>
+          <li>"To" එකට ඔයාගේම number එක verify කරලා add කරන්න (test number එකෙන් යවන්න පුළුවන් verified numbers වලට විතරයි).</li>
+          <li>Token එකයි Phone number ID එකයි උඩ paste කරලා test එකක් යවන්න.</li>
+        </ol>
+        <p class="text-xs text-slate-400">Full guide එක README.md එකේ තියෙනවා.</p>
+      </div>
+    </section>
+
+    <footer class="p-4 text-center text-xs text-slate-400">WA Manager · Demo mode works without login · <span class="si">ආතල් එකේ A එකකට යන්න! 🚀</span></footer>
+  </main>
+</div>
+
+<script>
+/* ---------- Pure helpers (unit-testable, no DOM) ---------- */
+function waReplace(template, contact){
+  if(!template) return '';
+  const c = contact || {};
+  const vars = {
+    name: c.name || '',
+    phone: c.phone || '',
+    tag: (c.tags && c.tags[0]) || '',
+    tags: (c.tags || []).join(', '),
+    note: c.note || ''
+  };
+  return String(template).replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (m, key) =>
+    Object.prototype.hasOwnProperty.call(vars, key) ? vars[key] : m);
+}
+function waParseCSV(text){
+  const rows = []; let row = [], field = '', inQuotes = false;
+  const s = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  for(let i = 0; i < s.length; i++){
+    const ch = s[i];
+    if(inQuotes){
+      if(ch === '"'){ if(s[i+1] === '"'){ field += '"'; i++; } else inQuotes = false; }
+      else field += ch;
+    } else if(ch === '"') inQuotes = true;
+    else if(ch === ','){ row.push(field); field = ''; }
+    else if(ch === '\n'){ row.push(field); rows.push(row); row = []; field = ''; }
+    else field += ch;
+  }
+  if(field !== '' || row.length){ row.push(field); rows.push(row); }
+  return rows.filter(r => r.some(c => String(c).trim() !== ''));
+}
+function waCleanPhone(p){ return String(p || '').replace(/[^0-9]/g, ''); }
+function waCSVCell(v){ const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+if(typeof module !== 'undefined' && module.exports){ module.exports = { waReplace, waParseCSV, waCleanPhone, waCSVCell }; }
+
+/* ---------- App ---------- */
+function waApp(){
+  return {
+    view: 'dashboard', mode: 'demo', toast: '',
+    nav: [
+      {id:'dashboard', icon:'🏠', label:'Dashboard', si:'මුල් පිටුව'},
+      {id:'contacts', icon:'👥', label:'Contacts', si:'සම්බන්ධතා'},
+      {id:'compose', icon:'✍️', label:'Compose', si:'ලියන්න'},
+      {id:'queue', icon:'📬', label:'Bulk queue', si:'පෝලිම'},
+      {id:'history', icon:'🕘', label:'History', si:'ඉතිහාසය'},
+      {id:'settings', icon:'🔐', label:'API settings', si:'සැකසුම්'}
+    ],
+    contacts: [], templates: [], history: [], reminders: [], quickReplies: [],
+    selectedIds: [], search: '', tagFilter: '', historySearch: '', historyFilter: '',
+    showContactForm: false, form: {id:null,name:'',phone:'',tags:'',note:'',optOut:false},
+    message: 'ආයුබෝවන් {{name}}! 👋\n\nඅපේ අලුත් පන්තිය ගැන විස්තර එවන්නද?',
+    templateId: '', previewContactId: '',
+    queue: [], queueIndex: 0,
+    reminderWhen: '', reminderNote: '',
+    unlocked: false, hasPin: false, pinInput: '', pinError: '',
+    apiToken: '', phoneNumberId: '', proxyUrl: '',
+    sending: false, apiResult: '', apiOk: false,
+
+    init(){
+      this.load();
+      this.hasPin = !!localStorage.getItem('wa_pin_hash');
+      // Token lives ONLY in sessionStorage (cleared when tab closes), never localStorage/code.
+      this.apiToken = sessionStorage.getItem('wa_token') || '';
+      this.phoneNumberId = sessionStorage.getItem('wa_phone_id') || '';
+      this.proxyUrl = sessionStorage.getItem('wa_proxy') || '';
+      if(!this.contacts.length) this.seedDemo(false);
+      if(this.contacts.length) this.previewContactId = this.contacts[0].id;
+    },
+    load(){
+      const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } };
+      this.contacts = get('wa_contacts', []); this.templates = get('wa_templates', []);
+      this.history = get('wa_history', []); this.reminders = get('wa_reminders', []);
+      this.selectedIds = get('wa_selected', []);
+      this.quickReplies = get('wa_quick', ['ආයුබෝවන්! කොහොමද? 😊','ස්තූතියි! 🙏','විස්තර එවන්නම්.','හෙට පන්තිය තියෙනවා.']);
+    },
+    save(){
+      localStorage.setItem('wa_contacts', JSON.stringify(this.contacts));
+      localStorage.setItem('wa_templates', JSON.stringify(this.templates));
+      localStorage.setItem('wa_history', JSON.stringify(this.history));
+      localStorage.setItem('wa_reminders', JSON.stringify(this.reminders));
+      localStorage.setItem('wa_selected', JSON.stringify(this.selectedIds));
+      localStorage.setItem('wa_quick', JSON.stringify(this.quickReplies));
+    },
+    saveSession(){
+      sessionStorage.setItem('wa_token', this.apiToken);
+      sessionStorage.setItem('wa_phone_id', this.phoneNumberId);
+      sessionStorage.setItem('wa_proxy', this.proxyUrl);
+    },
+    uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); },
+    notify(msg){ this.toast = msg; setTimeout(() => { if(this.toast === msg) this.toast = ''; }, 4000); },
+    currentTitle(){ return (this.nav.find(n => n.id === this.view) || {}).label || 'WA Manager'; },
+    currentSub(){ return (this.nav.find(n => n.id === this.view) || {}).si || ''; },
+    nowTime(){ return new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}); },
+    fmtTime(t){ return t ? new Date(t).toLocaleString([], {day:'numeric', month:'short', hour:'numeric', minute:'2-digit'}) : ''; },
+
+    seedDemo(announce){
+      const demo = [
+        {name:'Demo Nimal (test)', phone:'94770000001', tags:['demo','class-2027'], note:'Test number only'},
+        {name:'Demo Sanduni (test)', phone:'94770000002', tags:['demo','vip'], note:'Test number only'},
+        {name:'Demo Kasun (test)', phone:'94770000003', tags:['demo'], note:'Test number only'}
+      ].map(c => ({...c, id:this.uid(), optOut:false, demo:true}));
+      this.contacts = [...demo, ...this.contacts.filter(c => !c.demo)];
+      this.previewContactId = this.contacts[0].id; this.save();
+      if(announce) this.notify('Demo contacts 3ක් දැම්මා (test numbers විතරයි).');
+    },
+
+    /* Contacts */
+    allTags(){ return [...new Set(this.contacts.flatMap(c => c.tags || []))].sort(); },
+    filteredContacts(){
+      const q = this.search.trim().toLowerCase();
+      return this.contacts.filter(c =>
+        (!this.tagFilter || (c.tags || []).includes(this.tagFilter)) &&
+        (!q || [c.name, c.phone, c.note, ...(c.tags || [])].join(' ').toLowerCase().includes(q)));
+    },
+    toggleSelect(id){
+      this.selectedIds = this.selectedIds.includes(id) ? this.selectedIds.filter(x => x !== id) : [...this.selectedIds, id];
+      this.save();
+    },
+    selectFiltered(){ this.selectedIds = this.filteredContacts().map(c => c.id); this.save(); },
+    openContactForm(c){
+      this.form = c ? {id:c.id, name:c.name, phone:c.phone, tags:(c.tags||[]).join(', '), note:c.note||'', optOut:!!c.optOut}
+                    : {id:null, name:'', phone:'', tags:'', note:'', optOut:false};
+      this.showContactForm = true;
+    },
+    saveContact(){
+      const phone = waCleanPhone(this.form.phone);
+      if(!this.form.name.trim() || phone.length < 9){ this.notify('නමයි හරි phone number එකයි ඕනේ.'); return; }
+      const data = {name:this.form.name.trim(), phone,
+        tags:this.form.tags.split(',').map(t => t.trim()).filter(Boolean),
+        note:this.form.note.trim(), optOut:!!this.form.optOut};
+      if(this.form.id){
+        const i = this.contacts.findIndex(c => c.id === this.form.id);
+        if(i > -1) this.contacts[i] = {...this.contacts[i], ...data};
+      } else this.contacts.unshift({id:this.uid(), demo:false, ...data});
+      this.showContactForm = false; this.save(); this.notify('Contact එක save වුණා ✅');
+    },
+    deleteContact(c){
+      if(!confirm('Delete ' + c.name + '?')) return;
+      this.contacts = this.contacts.filter(x => x.id !== c.id);
+      this.selectedIds = this.selectedIds.filter(x => x !== c.id); this.save();
+    },
+    importCSV(ev){
+      const file = ev.target.files[0]; if(!file) return;
+      file.text().then(text => {
+        const rows = waParseCSV(text); if(!rows.length) return;
+        const head = rows[0].map(h => h.trim().toLowerCase());
+        const hasHead = head.includes('name') || head.includes('phone');
+        const idx = n => hasHead ? head.indexOf(n) : ['name','phone','tags','note'].indexOf(n);
+        let added = 0, skipped = 0;
+        (hasHead ? rows.slice(1) : rows).forEach(r => {
+          const name = (r[idx('name')] || '').trim();
+          const phone = waCleanPhone(r[idx('phone')] || '');
+          if(!name || phone.length < 9){ skipped++; return; }
+          if(this.contacts.some(c => c.phone === phone)){ skipped++; return; }
+          this.contacts.push({id:this.uid(), name, phone, demo:false, optOut:false,
+            tags:String(r[idx('tags')] || '').split(/[;|]/).map(t => t.trim()).filter(Boolean),
+            note:(r[idx('note')] || '').trim()});
+          added++;
+        });
+        this.save(); ev.target.value = '';
+        this.notify('CSV import: ' + added + ' added, ' + skipped + ' skipped (duplicate/invalid).');
+      });
+    },
+    download(name, text){
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\ufeff' + text], {type:'text/csv;charset=utf-8'}));
+      a.download = name; a.click(); URL.revokeObjectURL(a.href);
+    },
+    exportContactsCSV(){
+      const lines = ['name,phone,tags,note,optOut'].concat(this.contacts.map(c =>
+        [c.name, c.phone, (c.tags||[]).join(';'), c.note || '', c.optOut ? 'yes' : 'no'].map(waCSVCell).join(',')));
+      this.download('wa-contacts.csv', lines.join('\n'));
+    },
+
+    /* Compose */
+    previewContact(){ return this.contacts.find(c => c.id === this.previewContactId) || this.contacts[0] || null; },
+    personalized(c){ return waReplace(this.message, c); },
+    recipients(){
+      const list = this.selectedIds.length
+        ? this.contacts.filter(c => this.selectedIds.includes(c.id))
+        : [this.previewContact()].filter(Boolean);
+      return list.filter(c => !c.optOut);
+    },
+    saveTemplate(){
+      const name = prompt('Template name:'); if(!name) return;
+      this.templates.push({id:this.uid(), name, body:this.message}); this.save(); this.notify('Template එක save වුණා ✅');
+    },
+    loadTemplate(){
+      const t = this.templates.find(x => x.id === this.templateId);
+      if(t) this.message = t.body;
+    },
+    deleteTemplate(){
+      this.templates = this.templates.filter(x => x.id !== this.templateId);
+      this.templateId = ''; this.save();
+    },
+    addQuickReply(){
+      const q = prompt('Quick reply text:'); if(!q) return;
+      this.quickReplies.push(q); this.save();
+    },
+    addReminder(){
+      const c = this.previewContact();
+      if(!this.reminderWhen || !c){ this.notify('Date/time එකක් දාන්න.'); return; }
+      this.reminders.push({id:this.uid(), contactId:c.id, contactName:c.name,
+        when:new Date(this.reminderWhen).toISOString(), note:this.reminderNote || 'Follow up'});
+      this.reminders.sort((a,b) => a.when.localeCompare(b.when));
+      this.reminderWhen = ''; this.reminderNote = ''; this.save(); this.notify('Reminder එක දැම්මා ⏰');
+    },
+
+    /* Demo queue */
+    waLink(c){ return 'https://wa.me/' + waCleanPhone(c.phone) + '?text=' + encodeURIComponent(this.personalized(c)); },
+    startQueue(){
+      const list = this.recipients();
+      if(!list.length){ this.notify('Recipients නැහැ (opt-out අය skip වෙනවා).'); return; }
+      if(!this.message.trim()){ this.notify('මුලින් පණිවිඩය ලියන්න.'); return; }
+      if(list.length > 1 && !confirm(list.length + ' දෙනෙකුට bulk queue එක පටන් ගන්නද?')) return;
+      this.mode = 'demo';
+      this.queue = list.map(c => ({...c, state:''})); this.queueIndex = 0; this.view = 'queue';
+    },
+    queueMark(state){
+      const c = this.queue[this.queueIndex]; if(!c) return;
+      c.state = state;
+      this.log(c, 'demo', state, this.personalized(c), '');
+      this.queueIndex++;
+    },
+
+    /* API mode */
+    async hashPin(pin){
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('wa-manager:' + pin));
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,'0')).join('');
+    },
+    async unlock(){
+      this.pinError = '';
+      if(this.pinInput.length < 4){ this.pinError = 'PIN එක අංක 4ක්වත් වෙන්න ඕනේ.'; return; }
+      const h = await this.hashPin(this.pinInput);
+      if(this.hasPin && h !== localStorage.getItem('wa_pin_hash')){ this.pinError = 'PIN එක වැරදියි.'; return; }
+      if(!this.hasPin){ localStorage.setItem('wa_pin_hash', h); this.hasPin = true; }
+      this.unlocked = true; this.pinInput = '';
+    },
+    lock(){
+      this.unlocked = false; this.apiToken = '';
+      sessionStorage.removeItem('wa_token'); this.notify('Locked. Token එක session එකෙන් මැකුවා 🔒');
+    },
+    async apiSendOne(c){
+      const body = {messaging_product:'whatsapp', recipient_type:'individual',
+        to:waCleanPhone(c.phone), type:'text', text:{preview_url:false, body:this.personalized(c)}};
+      let res;
+      if(this.proxyUrl.trim()){
+        res = await fetch(this.proxyUrl.trim(), {method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({phoneNumberId:this.phoneNumberId.trim(), to:body.to, message:body.text.body})});
+      } else {
+        res = await fetch('https://graph.facebook.com/v21.0/' + encodeURIComponent(this.phoneNumberId.trim()) + '/messages', {
+          method:'POST',
+          headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + this.apiToken.trim()},
+          body:JSON.stringify(body)});
+      }
+      const data = await res.json().catch(() => ({}));
+      if(!res.ok) throw new Error((data.error && data.error.message) || ('HTTP ' + res.status));
+      return data;
+    },
+    async sendApiBulk(){
+      if(this.mode !== 'api'){ this.mode = 'api'; }
+      const list = this.recipients();
+      if(!this.message.trim()){ this.notify('මුලින් පණිවිඩය ලියන්න.'); return; }
+      if(!list.length){ this.notify('Recipients නැහැ.'); return; }
+      if(!this.unlocked || !this.apiToken.trim() || !this.phoneNumberId.trim()){
+        this.view = 'settings'; this.notify('මුලින් API settings unlock කරලා token + Phone number ID දාන්න 🔐'); return;
+      }
+      if(!confirm(list.length + ' දෙනෙකුට API එකෙන් යවන්නද? Opt-out අය skip වෙනවා.')) return;
+      this.sending = true; this.apiResult = '';
+      let ok = 0, fail = 0;
+      for(const c of list){
+        try { await this.apiSendOne(c); ok++; this.log(c, 'api', 'sent', this.personalized(c), ''); }
+        catch(e){ fail++; this.log(c, 'api', 'failed', this.personalized(c), e.message); }
+      }
+      this.sending = false; this.apiOk = fail === 0;
+      this.apiResult = 'API: ' + ok + ' sent, ' + fail + ' failed.' + (fail ? ' CORS නම් Settings වල proxy URL එකක් දාන්න.' : ' ✅');
+    },
+    async testApi(){
+      const c = this.previewContact();
+      if(!c){ this.notify('Contact එකක් නැහැ.'); return; }
+      if(!this.apiToken.trim() || !this.phoneNumberId.trim()){ this.apiOk = false; this.apiResult = 'Token එකයි Phone number ID එකයි දාන්න.'; return; }
+      this.sending = true; this.apiResult = '';
+      try {
+        await this.apiSendOne(c);
+        this.log(c, 'api', 'sent', this.personalized(c), '');
+        this.apiOk = true; this.apiResult = '✅ Test message එක ' + c.name + ' ට ගියා!';
+      } catch(e){
+        this.log(c, 'api', 'failed', this.personalized(c), e.message);
+        this.apiOk = false; this.apiResult = '❌ ' + e.message + ' (CORS නම් proxy URL එකක් දාන්න.)';
+      }
+      this.sending = false;
+    },
+
+    /* History + stats */
+    log(c, mode, status, message, detail){
+      this.history.unshift({id:this.uid(), time:new Date().toISOString(),
+        contactName:c.name, phone:c.phone, mode, status, message, detail:detail || ''});
+      this.save();
+    },
+    filteredHistory(){
+      const q = this.historySearch.trim().toLowerCase();
+      return this.history.filter(h =>
+        (!this.historyFilter || h.status === this.historyFilter) &&
+        (!q || [h.contactName, h.phone, h.message].join(' ').toLowerCase().includes(q)));
+    },
+    exportHistoryCSV(){
+      const lines = ['time,contact,phone,mode,status,message,detail'].concat(this.filteredHistory().map(h =>
+        [h.time, h.contactName, h.phone, h.mode, h.status, h.message, h.detail].map(waCSVCell).join(',')));
+      this.download('wa-history.csv', lines.join('\n'));
+    },
+    clearHistory(){ if(confirm('History එක ඔක්කොම මකන්නද?')){ this.history = []; this.save(); } },
+    sentToday(){
+      const today = new Date().toDateString();
+      return this.history.filter(h => h.status === 'sent' && new Date(h.time).toDateString() === today).length;
+    },
+    successRate(){
+      const done = this.history.filter(h => h.status === 'sent' || h.status === 'failed');
+      return done.length ? Math.round(100 * done.filter(h => h.status === 'sent').length / done.length) : 100;
+    }
+  };
+}
+</script>
+</body>
+</html>
