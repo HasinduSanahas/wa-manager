@@ -4,6 +4,8 @@ A single-file web app for a small business to manage contacts and send WhatsApp
 messages from one place. Built with HTML + Tailwind CSS (CDN) + Alpine.js (CDN).
 Sinhala + English UI, mobile responsive, Sinhala text renders with Noto Sans Sinhala.
 
+**Live demo:** https://hasindusanahas.github.io/wa-manager/
+
 **Demo mode works for anyone without login.** Just open `index.html` (or the hosted link).
 
 ## Features
@@ -31,24 +33,6 @@ Sinhala + English UI, mobile responsive, Sinhala text renders with Noto Sans Sin
 npx serve .
 # or simply open index.html in a browser
 ```
-
-## Hosting (required for submission)
-
-### Option A — GitHub Pages
-1. Create a GitHub repo and push `index.html` (+ this README).
-2. Repo → Settings → Pages → Source: `main` branch, `/ (root)`.
-3. Your live link: `https://<username>.github.io/<repo>/`
-4. Demo mode is usable by anyone without login. In API mode the user types their
-   own token; it is kept only in `sessionStorage` and never saved.
-
-### Option B — Vercel
-1. Import the repo at vercel.com (framework preset: Other, no build command).
-2. Deploy — you get a `https://<project>.vercel.app` live link.
-3. Recommended for API mode: add a serverless function (e.g. `api/send.js`) that
-   reads the token from an **Environment Variable** (`WHATSAPP_TOKEN`) and forwards
-   to the Graph API, then paste `https://<project>.vercel.app/api/send` into the
-   app's **Proxy URL** field. The app POSTs `{ phoneNumberId, to, message }` as JSON.
-   Password-protect API mode (the app already PIN-protects its settings panel).
 
 ## Getting a WhatsApp Cloud API test number + token
 
@@ -78,10 +62,3 @@ npx serve .
 - Bulk sends ask for confirmation; opted-out contacts are skipped automatically.
 - Demo data uses test numbers only (`9477000000x`). Do not use real customer
   numbers in the demo.
-
-## Submission checklist
-
-- [ ] Live link (Vercel or GitHub Pages) — demo mode opens without login
-- [ ] GitHub repo link (no token anywhere in the repo — check git history too)
-- [ ] 2-minute video showing a message sent via **API mode** to the test number
-- [ ] Deadline: **28 Dec 2026, 12:00 noon**
