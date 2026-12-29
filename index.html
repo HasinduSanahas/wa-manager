@@ -24,9 +24,44 @@
   .lift{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
   .lift:hover{transform:translateY(-2px);box-shadow:0 10px 24px -12px rgba(15,23,42,.25)}
   @media (prefers-reduced-motion: reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+  main > section{width:100%;overflow-wrap:anywhere}
+  main section > *,form > *,select,input{min-width:0;max-width:100%}
+  button:disabled{opacity:.55;cursor:not-allowed}
+  @media(min-width:768px){
+    aside{position:sticky;top:0;height:100dvh;overflow-y:auto}
+  }
+  @media(max-width:767px){
+    aside nav{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}
+    aside nav button{justify-content:center;padding:10px 0!important;gap:4px!important;font-size:12px}
+    main > section,main header{padding:12px!important}
+    main header{position:static!important}
+    main header > div:last-child{flex-wrap:wrap;gap:4px;padding:4px}
+    main header select{padding-inline:4px}
+    main section :is(input,select,textarea){font-size:16px;min-height:42px}
+    main section input[type=checkbox]{min-height:0;width:20px;height:20px;flex:none}
+    main section button{min-height:40px}
+    main section .flex:not(.flex-col){flex-wrap:wrap}
+    main section .grid > *{min-width:0}
+    [role=status]{left:12px;right:12px;bottom:12px}
+  }
+  @media(max-width:960px){
+    .records{display:block;min-width:0!important}
+    .records thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+    .records tbody{display:block}
+    .records tr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;padding:14px}
+    .records td{padding:0;min-width:0;grid-column:1/-1;overflow-wrap:anywhere;white-space:normal}
+    .people td:first-child{grid-column:1;align-self:center}
+    .people td:nth-child(2){grid-column:2}
+    .people td:nth-child(3){padding-left:30px}
+    .people td:last-child{display:flex;border-top:1px solid #eef2f7;padding-top:6px}
+    .people button{flex:1;min-height:40px}
+    .logs td:nth-child(3){grid-column:1}
+    .logs td:nth-child(4){grid-column:2}
+    .logs td:last-child{border-left:3px solid #a7f3d0;padding-left:10px;white-space:pre-wrap}
+  }
 </style>
 </head>
-<body class="bg-slate-50 text-slate-800" x-data="waApp()" x-init="init()" x-cloak>
+<body class="bg-slate-50 text-slate-800" x-data="waApp()" x-cloak>
 
 <div class="min-h-screen flex flex-col md:flex-row">
   <!-- Sidebar -->
@@ -41,7 +76,7 @@
 
     <nav class="p-3 flex md:flex-col gap-1 overflow-x-auto scrollthin text-sm flex-1">
       <template x-for="item in nav" :key="item.id">
-        <button @click="view=item.id"
+        <button @click="view=item.id" :aria-current="view===item.id ? 'page' : null"
           :class="view===item.id ? 'bg-[#25d366] text-[#0b141a] font-bold shadow-sm' : 'text-slate-300 hover:bg-white/10 hover:text-white'"
           class="whitespace-nowrap text-left px-3.5 py-2.5 rounded-xl flex items-center gap-2.5 transition-colors">
           <span class="text-base" x-text="item.icon"></span>
@@ -65,7 +100,7 @@
   <main class="flex-1 min-w-0 flex flex-col">
     <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-5 py-3.5 flex flex-wrap items-center gap-3">
       <div class="mr-auto">
-        <h1 class="font-extrabold text-lg text-slate-900 leading-tight" x-text="currentTitle()"></h1>
+        <h1 x-ref="title" tabindex="-1" class="font-extrabold text-lg text-slate-900 leading-tight" x-text="currentTitle()"></h1>
         <p class="text-xs text-slate-500 si" x-text="currentSub()"></p>
       </div>
       <div class="flex items-center gap-2.5 bg-slate-100 p-1 rounded-xl border border-slate-200/70">
@@ -81,10 +116,10 @@
     </header>
 
     <!-- Floating Toast -->
-    <div x-show="toast" x-transition
+    <div role="status" x-show="toast" x-transition
          class="fixed bottom-5 right-5 z-50 max-w-sm bg-[#0b141a] text-white rounded-xl px-4 py-3 text-sm shadow-xl border border-white/10 flex items-center justify-between gap-3">
       <span x-text="toast"></span>
-      <button @click="toast=''" class="text-slate-400 hover:text-white font-bold">✕</button>
+      <button aria-label="Dismiss notification" @click="toast=''" class="text-slate-400 hover:text-white font-bold">✕</button>
     </div>
 
     <div class="flex-1">
@@ -258,16 +293,16 @@
           </div>
           <div class="flex items-center gap-3">
             <span class="text-xs text-slate-400 hidden sm:inline">CSV: name, phone, tags (;), note</span>
-            <button x-show="selectedIds.length" @click="view='compose'" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs transition-colors">
+            <button x-show="selectedIds.length" @click="previewContactId=recipients()[0]?.id || selectedIds[0];view='compose'" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs transition-colors">
               ✍️ Compose for <span x-text="selectedIds.length"></span> →
             </button>
           </div>
         </div>
       </div>
 
-      <form x-show="showContactForm" x-transition @submit.prevent="saveContact()" class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-5 grid sm:grid-cols-2 gap-3 shadow-sm">
+      <form @keydown.escape="showContactForm=false" x-show="showContactForm" x-transition @submit.prevent="saveContact()" class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-5 grid sm:grid-cols-2 gap-3 shadow-sm">
         <div class="sm:col-span-2 font-extrabold text-sm text-emerald-950" x-text="form.id ? '✏️ Edit Contact' : '➕ New Contact'"></div>
-        <input aria-label="Contact name" autocomplete="name" x-model="form.name" required placeholder="Name · නම" class="border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm bg-white">
+        <input x-ref="contactName" aria-label="Contact name" autocomplete="name" x-model="form.name" required placeholder="Name · නම" class="border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm bg-white">
         <input type="tel" aria-label="Contact phone" autocomplete="tel" x-model="form.phone" required placeholder="Phone e.g. 0771234567 or 94771234567" class="border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm bg-white">
         <input aria-label="Contact tags" x-model="form.tags" placeholder="Tags (comma separated) e.g. vip, class-2027" class="border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm bg-white">
         <input aria-label="Contact note" x-model="form.note" placeholder="Note · සටහන" class="border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm bg-white">
@@ -279,7 +314,7 @@
       </form>
 
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-x-auto">
-        <table class="w-full text-sm min-w-[640px]">
+        <table class="records people w-full text-sm min-w-[640px]">
           <thead class="bg-slate-50/80 text-left text-xs font-bold text-slate-500 uppercase tracking-wider border-b border-slate-200/70">
             <tr>
               <th class="p-3.5 w-10"></th>
@@ -293,7 +328,7 @@
           <tbody class="divide-y divide-slate-100">
             <template x-for="c in filteredContacts()" :key="c.id">
               <tr class="hover:bg-emerald-50/40 transition-colors">
-                <td class="p-3.5"><input type="checkbox" aria-label="Select contact" class="w-4 h-4 accent-emerald-600 cursor-pointer" :checked="selectedIds.includes(c.id)" @change="toggleSelect(c.id)"></td>
+                <td class="p-3.5"><input type="checkbox" :aria-label="'Select '+c.name+' '+c.phone" class="w-4 h-4 accent-emerald-600 cursor-pointer" :checked="selectedIds.includes(c.id)" @change="toggleSelect(c.id)"></td>
                 <td class="p-3.5">
                   <div class="flex items-center gap-2.5">
                     <div class="w-8 h-8 rounded-full font-bold text-xs grid place-items-center shrink-0" :class="avatarClass(c.name)" x-text="(c.name||'?').charAt(0).toUpperCase()"></div>
@@ -312,7 +347,7 @@
                 </td>
                 <td class="p-3.5 text-slate-500 text-xs" x-text="c.note"></td>
                 <td class="p-3.5 text-right whitespace-nowrap space-x-1">
-                  <button @click="previewContactId=c.id;view='compose'" class="font-bold text-emerald-700 hover:bg-emerald-50 px-2.5 py-1.5 rounded-lg text-xs transition-colors">Message</button>
+                  <button @click="messageContact(c)" :disabled="c.optOut" class="font-bold text-emerald-700 hover:bg-emerald-50 px-2.5 py-1.5 rounded-lg text-xs transition-colors">Message</button>
                   <button @click="openContactForm(c)" class="font-bold text-slate-600 hover:bg-slate-100 px-2.5 py-1.5 rounded-lg text-xs transition-colors">Edit</button>
                   <button @click="deleteContact(c)" class="font-bold text-rose-600 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg text-xs transition-colors">Delete</button>
                 </td>
@@ -320,7 +355,11 @@
             </template>
           </tbody>
         </table>
-        <p x-show="!filteredContacts().length" class="p-8 text-center text-sm text-slate-400 si">Contacts නැහැ. අලුත් contact එකක් add කරන්න හෝ CSV import කරන්න.</p>
+        <p x-show="!filteredContacts().length && !(search || tagFilter)" class="p-8 text-center text-sm text-slate-400 si">Contacts නැහැ. අලුත් contact එකක් add කරන්න හෝ CSV import කරන්න.</p>
+        <div x-show="!filteredContacts().length && (search || tagFilter)" class="p-6 text-center text-sm text-slate-600">
+          No matches · ගැළපෙන ප්‍රතිඵල නැහැ
+          <button class="ml-2 font-bold text-emerald-700 underline" @click="search='';tagFilter=''">Clear filters</button>
+        </div>
       </div>
     </section>
 
@@ -374,13 +413,20 @@
             </span>
           </div>
           <p class="text-xs text-slate-500 mt-1.5 si">
-            <span x-show="selectedIds.length">තෝරපු contacts වලට යැවෙයි</span>
+            <span x-show="selectedIds.length">තෝරපු contacts වලට යැවෙයි. Preview වෙනස් කළත් යවන අය වෙනස් වෙන්නේ නැහැ.</span>
             <span x-show="!selectedIds.length">Contacts තෝරලා නැති නිසා preview contact එකට පමණක් යැවෙයි</span>
             · Opt-out අය automatically skip වෙනවා.
           </p>
+          <div class="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-700" aria-live="polite">
+            <p class="font-semibold" x-text="recipients().length ? 'To: ' + recipients().slice(0,3).map(c => c.name+' ('+c.phone+')').join(', ') : 'No eligible recipients · යැවිය හැකි අය තෝරන්න'"></p>
+            <details x-show="recipients().length > 3">
+              <summary class="cursor-pointer text-emerald-700 font-semibold">Show remaining recipients</summary>
+              <p class="max-h-36 overflow-auto" x-text="recipients().slice(3).map(c => c.name+' ('+c.phone+')').join(', ')"></p>
+            </details>
+          </div>
           <div class="mt-4 flex flex-wrap gap-2.5">
-            <button @click="startQueue()" class="bg-[#25d366] hover:bg-[#20bd5a] text-[#0b141a] font-bold px-4 py-2.5 rounded-xl text-sm transition-colors">▶ Start bulk queue (Demo)</button>
-            <button @click="sendApiBulk()" :disabled="sending" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-4 py-2.5 rounded-xl text-sm disabled:opacity-50 transition-colors">
+            <button @click="startQueue()" :disabled="sending || !message.trim() || !recipients().length" class="bg-[#25d366] hover:bg-[#20bd5a] text-[#0b141a] font-bold px-4 py-2.5 rounded-xl text-sm transition-colors">▶ Start bulk queue (Demo)</button>
+            <button @click="sendApiBulk()" :disabled="sending || !message.trim() || !recipients().length" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-4 py-2.5 rounded-xl text-sm disabled:opacity-50 transition-colors">
               <span x-show="!sending">🚀 Send via API</span><span x-show="sending">Sending…</span>
             </button>
             <button @click="view='contacts'" class="border border-slate-200 hover:bg-slate-50 font-bold px-4 py-2.5 rounded-xl text-sm transition-colors">Choose recipients</button>
@@ -509,7 +555,7 @@
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-x-auto">
-        <table class="w-full text-sm min-w-[680px]">
+        <table class="records logs w-full text-sm min-w-[680px]">
           <thead class="bg-slate-50/80 text-left text-xs font-bold text-slate-500 uppercase tracking-wider border-b border-slate-200/70">
             <tr><th class="p-3.5">Time</th><th class="p-3.5">Contact</th><th class="p-3.5">Mode</th><th class="p-3.5">Status</th><th class="p-3.5">Message</th></tr>
           </thead>
@@ -533,7 +579,11 @@
             </template>
           </tbody>
         </table>
-        <p x-show="!filteredHistory().length" class="p-8 text-center text-sm text-slate-400 si">History එකේ මුකුත් නැහැ.</p>
+        <p x-show="!filteredHistory().length && !(historySearch || historyFilter)" class="p-8 text-center text-sm text-slate-400 si">History එකේ මුකුත් නැහැ.</p>
+        <div x-show="!filteredHistory().length && (historySearch || historyFilter)" class="p-6 text-center text-sm text-slate-600">
+          No matches · ගැළපෙන ප්‍රතිඵල නැහැ
+          <button class="ml-2 font-bold text-emerald-700 underline" @click="historySearch='';historyFilter=''">Clear filters</button>
+        </div>
       </div>
     </section>
 
@@ -686,6 +736,10 @@ function waApp(){
 
     init(){
       this.load();
+      this.$watch('view', () => this.$nextTick(() => {
+        window.scrollTo(0, 0);
+        this.$refs.title.focus({preventScroll:true});
+      }));
       this.hasPin = !!localStorage.getItem('wa_pin_hash');
       // Token lives ONLY in sessionStorage (cleared when tab closes), never localStorage/code.
       this.apiToken = sessionStorage.getItem('wa_token') || '';
@@ -764,6 +818,10 @@ function waApp(){
       this.form = c ? {id:c.id, name:c.name, phone:c.phone, tags:(c.tags||[]).join(', '), note:c.note||'', optOut:!!c.optOut}
                     : {id:null, name:'', phone:'', tags:'', note:'', optOut:false};
       this.showContactForm = true;
+      this.$nextTick(() => {
+        this.$refs.contactName.focus({preventScroll:true});
+        this.$refs.contactName.scrollIntoView({block:'center'});
+      });
     },
     saveContact(){
       if(!this.form.name.trim() || !waValidPhone(this.form.phone)){
@@ -831,6 +889,13 @@ function waApp(){
     },
 
     /* Compose */
+    messageContact(c){
+      if(c.optOut) return;
+      this.selectedIds = [];
+      this.previewContactId = c.id;
+      this.save();
+      this.view = 'compose';
+    },
     previewContact(){ return this.contacts.find(c => c.id === this.previewContactId) || this.contacts[0] || null; },
     personalized(c, useSnapshot){ return (useSnapshot && c && c.message) ? c.message : waReplace(this.message, c); },
     recipients(){
