@@ -62,3 +62,11 @@ npx serve .
 - Bulk sends ask for confirmation; opted-out contacts are skipped automatically.
 - Demo data uses test numbers only (`9477000000x`). Do not use real customer
   numbers in the demo.
+
+
+## Troubleshooting
+
+- **Contacts disappeared:** contacts are stored in `localStorage`, so check you are using the same browser and site address, and that site data was not cleared.
+- **CSV import looks wrong:** keep the header row, use UTF-8, and check phone numbers include the country code.
+- **A contact was skipped:** opted-out contacts are always skipped before sending; check the opt-out flag.
+- **Cloud API send failed:** confirm the token and phone-number ID in Settings, then retry with a single test contact first.
