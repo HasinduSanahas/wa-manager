@@ -17,3 +17,9 @@ WA Manager is a small tool for small businesses. Everyone taking part — contri
 ## Enforcement
 
 The maintainer may edit or remove comments, close issues or pull requests, and block accounts that violate this code. To report a problem, contact the maintainer privately through GitHub.
+
+
+## In reviews
+
+- Explain the user impact behind a requested change.
+- Keep examples fictional; never paste real customer names or numbers.
