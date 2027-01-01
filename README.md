@@ -70,3 +70,13 @@ npx serve .
 - **CSV import looks wrong:** keep the header row, use UTF-8, and check phone numbers include the country code.
 - **A contact was skipped:** opted-out contacts are always skipped before sending; check the opt-out flag.
 - **Cloud API send failed:** confirm the token and phone-number ID in Settings, then retry with a single test contact first.
+
+
+## Docs
+
+- [Sinhala user guide](docs/USER-GUIDE-SI.md)
+- [Template library](docs/TEMPLATE-LIBRARY.md)
+- [Opt-out guide](docs/OPT-OUT-GUIDE.md)
+- [Backup and restore](docs/BACKUP-RESTORE.md)
+- [Accessibility](docs/ACCESSIBILITY.md)
+- [Roadmap](docs/ROADMAP.md)
